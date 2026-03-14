@@ -1,0 +1,2703 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>C 語言刷題練習器</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f1117;color:#e1e4e8;min-height:100vh}
+/* ── Layout ── */
+#app{display:grid;grid-template-columns:260px 1fr;min-height:100vh}
+#sidebar{background:#161b22;border-right:1px solid #30363d;padding:16px;display:flex;flex-direction:column;gap:12px;overflow-y:auto}
+#main{padding:24px;overflow-y:auto;max-width:860px}
+/* ── Sidebar ── */
+.logo{font-size:20px;font-weight:700;color:#58a6ff;text-align:center;padding:8px 0;border-bottom:1px solid #30363d}
+.section-title{font-size:11px;text-transform:uppercase;letter-spacing:.8px;color:#8b949e;margin-top:8px}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.stat-box{background:#21262d;border-radius:8px;padding:10px;text-align:center}
+.stat-num{font-size:22px;font-weight:700}
+.stat-num.green{color:#3fb950}
+.stat-num.red{color:#f85149}
+.stat-num.yellow{color:#d29922}
+.stat-num.blue{color:#58a6ff}
+.stat-label{font-size:11px;color:#8b949e}
+.progress-bar-wrap{background:#21262d;border-radius:8px;height:8px;overflow:hidden}
+.progress-bar{height:100%;background:linear-gradient(90deg,#238636,#3fb950);transition:width .4s}
+.progress-text{font-size:12px;color:#8b949e;text-align:right;margin-top:4px}
+/* filter buttons */
+.filter-wrap{display:flex;flex-direction:column;gap:4px}
+.filter-btn{background:#21262d;border:1px solid #30363d;border-radius:6px;padding:6px 10px;color:#c9d1d9;cursor:pointer;font-size:13px;text-align:left;transition:all .2s}
+.filter-btn:hover,.filter-btn.active{background:#1f6feb;border-color:#388bfd;color:#fff}
+/* mode buttons */
+.mode-wrap{display:flex;gap:6px}
+.mode-btn{flex:1;padding:7px;border-radius:6px;border:1px solid #30363d;background:#21262d;color:#c9d1d9;cursor:pointer;font-size:12px;text-align:center;transition:all .2s}
+.mode-btn:hover,.mode-btn.active{background:#1f6feb;border-color:#388bfd;color:#fff}
+/* add question form */
+#add-form{display:none;flex-direction:column;gap:8px}
+#add-form.open{display:flex}
+#add-form textarea,#add-form input,#add-form select{background:#21262d;border:1px solid #30363d;border-radius:6px;padding:8px;color:#e1e4e8;font-size:13px;width:100%;font-family:inherit}
+#add-form textarea{resize:vertical;min-height:60px}
+.btn{padding:8px 16px;border-radius:6px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:all .2s}
+.btn-primary{background:#238636;color:#fff}
+.btn-primary:hover{background:#2ea043}
+.btn-secondary{background:#21262d;border:1px solid #30363d;color:#c9d1d9}
+.btn-secondary:hover{background:#30363d}
+.btn-danger{background:#da3633;color:#fff}
+.btn-danger:hover{background:#f85149}
+.btn-sm{padding:5px 10px;font-size:12px}
+/* ── Main area ── */
+#timer-bar{display:flex;align-items:center;gap:12px;background:#161b22;border:1px solid #30363d;border-radius:10px;padding:10px 16px;margin-bottom:16px}
+#timer-display{font-size:20px;font-weight:700;color:#58a6ff;min-width:60px}
+#timer-display.danger{color:#f85149;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{opacity:.4}}
+#timer-label{color:#8b949e;font-size:13px;flex:1}
+/* question card */
+.q-card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:20px;margin-bottom:16px}
+.q-meta{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.badge{padding:3px 10px;border-radius:20px;font-size:12px;font-weight:600}
+.badge-cat{background:#1f3a5f;color:#58a6ff}
+.badge-num{background:#21262d;color:#8b949e}
+.badge-type{background:#2d1d3d;color:#bc8cff}
+.q-title{font-size:16px;font-weight:600;margin-bottom:12px;line-height:1.5;color:#c9d1d9}
+pre{margin:0;border-radius:8px;overflow-x:auto}
+pre code{font-size:13px;line-height:1.6;font-family:'Fira Code','Cascadia Code',monospace}
+.code-block{margin-bottom:14px;border-radius:8px;overflow:hidden}
+/* answer area */
+.answer-area{margin-top:14px}
+.answer-label{font-size:13px;color:#8b949e;margin-bottom:6px}
+#answer-input{width:100%;background:#0d1117;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#e1e4e8;font-size:15px;font-family:'Fira Code',monospace;transition:border .2s;resize:vertical;min-height:42px}
+#answer-input:focus{outline:none;border-color:#388bfd}
+#answer-input.correct{border-color:#3fb950;background:#0d2a0d}
+#answer-input.wrong{border-color:#f85149;background:#2d0a0a}
+/* result */
+#result-box{display:none;margin-top:14px;border-radius:8px;padding:14px;font-size:14px;line-height:1.6}
+#result-box.correct{background:#0d2a0d;border:1px solid #3fb950}
+#result-box.wrong{background:#2d0a0a;border:1px solid #f85149}
+#result-box.info{background:#0d2233;border:1px solid #58a6ff}
+.result-icon{font-size:18px;margin-right:6px}
+.correct-ans{background:#1a1a1a;border-radius:6px;padding:8px 12px;margin:8px 0;font-family:'Fira Code',monospace;color:#3fb950;font-size:13px;white-space:pre-wrap;word-break:break-all}
+.explanation{color:#c9d1d9;margin-top:8px;line-height:1.7;font-size:13px}
+.explanation code{background:#21262d;padding:1px 5px;border-radius:4px;color:#79c0ff;font-size:12px}
+/* action row */
+.action-row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+/* empty state */
+.empty-state{text-align:center;padding:60px 20px;color:#8b949e}
+.empty-state svg{margin-bottom:12px;opacity:.4}
+/* navigation */
+#nav-bar{display:flex;gap:8px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.nav-info{color:#8b949e;font-size:13px;flex:1;text-align:center}
+/* self-check */
+.self-check{display:flex;gap:8px;margin-top:10px}
+.self-btn{flex:1;padding:9px;border-radius:8px;border:none;cursor:pointer;font-weight:600;font-size:14px;transition:all .2s}
+.self-btn.got-it{background:#238636;color:#fff}
+.self-btn.got-it:hover{background:#2ea043}
+.self-btn.missed{background:#da3633;color:#fff}
+.self-btn.missed:hover{background:#f85149}
+/* responsive */
+@media(max-width:700px){
+  #app{grid-template-columns:1fr}
+  #sidebar{display:none}
+  #main{padding:14px}
+}
+/* scrollbar */
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:#161b22}
+::-webkit-scrollbar-thumb{background:#30363d;border-radius:3px}
+/* highlight override */
+.hljs{background:#0d1117!important}
+/* search box */
+#search-input{background:#21262d;border:1px solid #30363d;border-radius:6px;padding:7px 10px;color:#e1e4e8;font-size:13px;width:100%;font-family:inherit;transition:border .2s}
+#search-input:focus{outline:none;border-color:#388bfd}
+#search-input::placeholder{color:#484f58}
+/* star / favorite button */
+.fav-btn{background:none;border:none;cursor:pointer;font-size:18px;padding:2px 4px;line-height:1;opacity:.4;transition:opacity .2s,transform .2s;position:absolute;top:14px;right:14px}
+.fav-btn:hover{opacity:1;transform:scale(1.2)}
+.fav-btn.active{opacity:1}
+.q-card{position:relative}
+/* export / import buttons */
+.io-wrap{display:flex;gap:6px;margin-top:4px}
+.io-wrap .btn{flex:1;font-size:11px;padding:6px 4px}
+</style>
+</head>
+<body>
+<div id="app">
+<!-- ── SIDEBAR ── -->
+<div id="sidebar">
+  <div class="logo">🔬 C語言刷題器</div>
+
+  <div class="section-title">學習進度</div>
+  <div class="stat-grid">
+    <div class="stat-box"><div class="stat-num green" id="s-correct">0</div><div class="stat-label">答對</div></div>
+    <div class="stat-box"><div class="stat-num red" id="s-wrong">0</div><div class="stat-label">答錯</div></div>
+    <div class="stat-box"><div class="stat-num yellow" id="s-skip">0</div><div class="stat-label">跳過</div></div>
+    <div class="stat-box"><div class="stat-num blue" id="s-total">0</div><div class="stat-label">題目數</div></div>
+  </div>
+  <div class="progress-bar-wrap"><div class="progress-bar" id="prog-bar" style="width:0%"></div></div>
+  <div class="progress-text" id="prog-text">0 / 0 題完成</div>
+
+  <div class="section-title">模式</div>
+  <div class="mode-wrap">
+    <div class="mode-btn active" id="mode-practice" onclick="setMode('practice')">練習</div>
+    <div class="mode-btn" id="mode-timed" onclick="setMode('timed')">計時</div>
+    <div class="mode-btn" id="mode-review" onclick="setMode('review')">複習錯題</div>
+  </div>
+
+  <div class="section-title">搜尋題目</div>
+  <input id="search-input" type="text" placeholder="🔍 搜尋標題 / 題目 / 解析…" oninput="onSearchInput(this.value)">
+
+  <div class="section-title">分類篩選</div>
+  <div class="filter-wrap" id="filter-wrap"></div>
+
+  <div class="section-title">新增題目</div>
+  <button class="btn btn-secondary btn-sm" onclick="toggleAddForm()">＋ 新增自訂題目</button>
+  <div id="add-form">
+    <select id="af-cat">
+      <option>Storage Class</option><option>Function</option><option>Pointer</option>
+      <option>Flow Control</option><option>Struct &amp; Enum</option><option>I/O</option>
+      <option>Bit Manipulation</option><option>Operator Precedence</option>
+      <option>Data Types</option><option>Preprocessor</option><option>Programming</option><option>自訂</option>
+    </select>
+    <input id="af-title" placeholder="題目標題">
+    <textarea id="af-code" placeholder="程式碼（選填）"></textarea>
+    <input id="af-q" placeholder="填空提示（如：這段程式的輸出為？）">
+    <input id="af-ans" placeholder="正確答案">
+    <textarea id="af-exp" placeholder="解釋說明"></textarea>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-primary btn-sm" onclick="saveCustomQ()" style="flex:1">儲存</button>
+      <button class="btn btn-secondary btn-sm" onclick="toggleAddForm()" style="flex:1">取消</button>
+    </div>
+  </div>
+
+  <div class="section-title">進度管理</div>
+  <div class="io-wrap">
+    <button class="btn btn-secondary btn-sm" onclick="exportProgress()">📤 匯出進度</button>
+    <label class="btn btn-secondary btn-sm" style="text-align:center;cursor:pointer">
+      📥 匯入進度
+      <input type="file" accept=".json" style="display:none" onchange="importProgress(event)">
+    </label>
+  </div>
+
+  <div style="margin-top:auto;font-size:11px;color:#484f58;text-align:center;padding-top:8px">
+    進度自動儲存於本機瀏覽器
+  </div>
+</div>
+
+<!-- ── MAIN ── -->
+<div id="main">
+  <div id="timer-bar" style="display:none">
+    <div id="timer-display">60</div>
+    <div id="timer-label">秒 — 計時模式（每題 60 秒）</div>
+    <button class="btn btn-secondary btn-sm" onclick="resetTimer()">重置</button>
+  </div>
+
+  <div id="nav-bar">
+    <button class="btn btn-secondary btn-sm" onclick="prevQ()">← 上一題</button>
+    <div class="nav-info" id="nav-info">選擇分類後開始練習</div>
+    <button class="btn btn-secondary btn-sm" onclick="nextQ()">下一題 →</button>
+    <button class="btn btn-primary btn-sm" onclick="randomQ()">🎲 隨機抽題</button>
+  </div>
+
+  <div id="q-container">
+    <div class="empty-state">
+      <div style="font-size:48px">📚</div>
+      <div style="font-size:16px;margin-top:8px">點擊左側分類或「隨機抽題」開始練習</div>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+//  QUESTION BANK
+// ════════════════════════════════════════════
+const QBANK = [
+// ─── Storage Class ───
+{id:1,cat:"Storage Class",title:"char* 回傳 string literal",
+code:`char *getString() {
+   char *str = "Nice test for strings";
+   return str;
+}
+int main() {
+   printf("%s", getString());
+   return 0;
+}`,
+q:"這段程式的輸出為？",ans:"Nice test for strings",type:"output",
+exp:`string literals 會被存放在 static storage（Data Section），不是 Stack，所以函式回傳後字串不會消失。<br>
+<code>char *str = "..."</code> 是一個指向 static storage 的指標，完全合法地回傳。`},
+
+{id:2,cat:"Storage Class",title:"char[] 回傳 — dangling pointer",
+code:`char *getString() {
+    char str[] = "Will I be printed?";
+    return str;
+}
+int main() {
+    printf("%s", getString());
+}`,
+q:"這段程式的輸出為？（輸出類型）",ans:"garbage value",type:"output",
+exp:`<code>char str[]</code> 是在 Stack 上分配的陣列。函式結束後 Stack 被釋放，<code>str</code> 成為 dangling pointer，讀取它是 undefined behavior，輸出垃圾值或 segfault。<br>
+與前一題的差異：<code>char *str</code> 指向 static storage；<code>char str[]</code> 把資料複製到 stack。`},
+
+{id:3,cat:"Storage Class",title:"修改 string literal — SIGSEGV",
+code:`char *getString() {
+   char* str = "Nice test for strings";
+   return str;
+}
+int main() {
+    char* s = getString();
+    s[0] = 'a';  // 嘗試修改
+    printf("%s\\n", s);
+    return 0;
+}`,
+q:"這段程式執行結果為？",ans:"SIGSEGV",type:"output",
+exp:`string literals 存放在 <strong>唯讀</strong> 的 static storage (C99 §6.4.5)。<br>
+<code>s[0] = 'a'</code> 嘗試寫入唯讀記憶體，造成 <code>SIGSEGV (Segmentation Fault)</code>。<br>
+編譯器不會對 <code>char *p = "..."</code> 的修改發出警告，是潛在陷阱。`},
+
+{id:4,cat:"Storage Class",title:"static 變數與遞迴 (版本A)",
+code:`#include<stdio.h>
+int main() {
+    static int i = 5;
+    if(--i) {
+        main();
+        printf("%d ", i);
+    }
+}`,
+q:"輸出為？（空格分隔）",ans:"0 0 0 0",type:"output",
+exp:`<code>static int i=5</code> 只初始化一次，所有遞迴呼叫共用同一個 <code>i</code>。<br>
+遞迴進入時：i=4→3→2→1→0（不進入 if）。<br>
+回傳時全部印出當下的 i 值，此時 i 已經是 0，所以印出 <strong>4個0</strong>：<code>0 0 0 0</code>`},
+
+{id:5,cat:"Storage Class",title:"static 變數與遞迴 (版本B)",
+code:`#include<stdio.h>
+int main() {
+    static int var = 5;
+    printf("%d ", var--);
+    if(var)
+        main();
+}`,
+q:"輸出為？（空格分隔）",ans:"5 4 3 2 1",type:"output",
+exp:`先印後遞減（後置遞減）：<br>
+呼叫1: 印5，var→4；呼叫2: 印4，var→3；以此類推直到 var=0 停止。<br>
+輸出：<code>5 4 3 2 1</code>`},
+
+{id:6,cat:"Storage Class",title:"typedef + static 同時使用",
+code:`int main() {
+  typedef static int *i;
+  int j;
+  i a = &j;
+  printf("%d", *a);
+  return 0;
+}`,
+q:"這段程式的結果為？",ans:"Compile Error",type:"error",
+exp:`根據 C 標準 §6.7.1，一個宣告中只能有<strong>至多一個</strong> storage-class specifier。<br>
+<code>typedef</code> 和 <code>static</code> 都是 storage class，不能同時使用。<br>
+錯誤訊息：<code>multiple storage classes in declaration specifiers</code>`},
+
+{id:7,cat:"Storage Class",title:"volatile 用於指標運算",
+code:`int SQR(volatile int *a) {
+   return (*a) * (*a);
+}`,
+q:"為何這個函式的結果可能不是 a 的平方？（簡答）",ans:"兩次*a可能讀到不同值",type:"concept",
+exp:`<code>volatile</code> 告訴編譯器：「這個變數隨時可能被外部（硬體、中斷、其他執行緒）改變，不要快取它。」<br>
+所以 <code>(*a) * (*a)</code> 中的兩次 <code>*a</code> 會分別讀取記憶體，如果中間有中斷修改了值，結果就不是真正的平方。<br>
+正確寫法：<code>int tmp = *a; return tmp * tmp;</code>`},
+
+{id:8,cat:"Storage Class",title:"修改 const string literal",
+code:`#include <stdio.h>
+int main(void) {
+  char *ptr = "Linux";
+  *ptr = 'T';
+  printf("\\n [%s] \\n", ptr);
+  return 0;
+}`,
+q:"執行結果為？",ans:"Segmentation fault",type:"error",
+exp:`<code>"Linux"</code> 是 string literal，存放在唯讀記憶體段（data segment）。<br>
+<code>*ptr = 'T'</code> 嘗試寫入唯讀區域，造成 <code>Segmentation fault</code>。<br>
+若要可修改：應改為 <code>char ptr[] = "Linux";</code>`},
+
+// ─── Function ───
+{id:9,cat:"Function",title:"函式名稱是指標",
+code:`#include <stdio.h>
+int main() {
+  printf("%p", main);
+  return 0;
+}`,
+q:"這段程式印出什麼類型的值？",ans:"main函式的記憶體位址",type:"concept",
+exp:`函式名稱在表達式中會自動轉換為指向函式的指標。<br>
+<code>printf("%p", main)</code> 印出 <code>main</code> 函式的記憶體位址（16進位）。`},
+
+{id:10,cat:"Function",title:"strcpy 緩衝區溢位",
+code:`int main(int argc, char *argv[]) {
+  int flag = 0;
+  char passwd[10];
+  memset(passwd, 0, sizeof(passwd));
+  strcpy(passwd, argv[1]);
+  if(0 == strcmp("LinuxGeek", passwd)) {
+    flag = 1;
+  }
+  if(flag) { printf("Password cracked\\n"); }
+  else { printf("Incorrect passwd\\n"); }
+  return 0;
+}`,
+q:"輸入 ./chkpwd aaaaaaaaaaaaa 的結果為？",ans:"Password cracked",type:"output",
+exp:`<code>strcpy()</code> 不檢查長度，輸入超過 10 個字元時發生<strong>緩衝區溢位（Buffer Overflow）</strong>。<br>
+溢位會覆寫 <code>flag</code> 的記憶體位址，使 flag 變成非零值，繞過密碼檢查。<br>
+修正：改用 <code>strncpy(passwd, argv[1], sizeof(passwd)-1);</code>`},
+
+{id:11,cat:"Function",title:"奇偶遞迴函式",
+code:`int func(int i) {
+  if(i%2) return (i++);
+  else return func(func(i-1));
+}`,
+q:"func(6) 的返回值為？",ans:"5",type:"output",
+exp:`規律：奇數 x → 回傳 x；偶數 x → 回傳 x-1<br>
+<code>func(6)</code>（偶）→ <code>func(func(5))</code> → <code>func(5)</code>（奇，後置++，回傳5）→ <code>func(5)</code>（奇，回傳5）= <strong>5</strong><br>
+後置遞增：<code>i++</code> 先回傳原值再遞增，所以 <code>func(5)</code> 回傳 5。`},
+
+// ─── Pointer ───
+{id:12,cat:"Pointer",title:"malloc 在函式內 — call by value",
+code:`void fun(int *a) {
+    a = (int*)malloc(sizeof(int));
+}
+int main() {
+    int *p;
+    fun(p);
+    *p = 6;
+    printf("%d\\n", *p);
+    return 0;
+}`,
+q:"執行結果為？",ans:"Bus error / Segfault",type:"error",
+exp:`<code>fun(p)</code> 是 call by value，傳入的是指標 <code>p</code> 的副本。<br>
+函式內的 <code>a = malloc(...)</code> 只改了副本，不影響外部的 <code>p</code>。<br>
+回到 main 後 <code>p</code> 仍是未初始化的指標，<code>*p = 6</code> 寫入隨機位址，造成 bus error 或 segfault。<br>
+修正：改用 <code>void fun(int **a) { *a = malloc(...); }</code> 並傳入 <code>&p</code>。`},
+
+{id:13,cat:"Pointer",title:"多維陣列 **a 的 printf",
+code:`int main() {
+    char a[2][3][3] = {'g','e','e','k','s','f','o',
+                       'r','g','e','e','k','s'};
+    printf("%s ", **a);
+    return 0;
+}`,
+q:"**a 的型別為？（填 C 型別）",ans:"char *",type:"output",
+exp:`型別推導：<br>
+<code>a</code> → <code>char (*)[3][3]</code><br>
+<code>*a</code> → <code>char (*)[3]</code><br>
+<code>**a</code> → <code>char *</code>（指向 a[0][0][0]）<br>
+<code>printf("%s", **a)</code> 從第一個字元開始輸出直到 '\\0'：印出 <code>geeksforgeeks</code>`},
+
+{id:14,cat:"Pointer",title:"陣列索引四種寫法",
+code:`for(i=0; str[i]; i++)
+    printf("\\n%c%c%c%c",
+        str[i], *(str+i), *(i+str), i[str]);`,
+q:"以下四種寫法等價，空格填入第三種：str[i] = *(str+i) = _____ = i[str]",ans:"*(i+str)",type:"output",
+exp:`C 語言中陣列索引的本質是指標加法：<br>
+<code>arr[i]</code> ≡ <code>*(arr+i)</code> ≡ <code>*(i+arr)</code> ≡ <code>i[arr]</code><br>
+加法的交換律使 <code>arr+i == i+arr</code>，所以四種寫法完全等價。`},
+
+{id:15,cat:"Pointer",title:"sizeof 指標 vs 陣列",
+code:`int main() {
+    char arr[] = {1, 2, 3};
+    char *p = arr;
+    printf(" %d ", sizeof(p));
+    printf(" %d ", sizeof(arr));
+}`,
+q:"在 64 位元系統上，兩個 sizeof 的輸出為？（格式：A B）",ans:"8 3",type:"output",
+exp:`<code>sizeof(p)</code>：p 是指標，64 位元系統指標大小為 <strong>8 bytes</strong>（32 位元為 4）。<br>
+<code>sizeof(arr)</code>：arr 是 char[3] 陣列，大小為 <strong>3 bytes</strong>（3 × 1）。<br>
+32 位元系統輸出為：<code>4 3</code>`},
+
+{id:16,cat:"Pointer",title:"char *str[] 指標算術",
+code:`char *str[] = {
+    "MediaTekOnlineTesting",
+    "WelcomeToHere",
+    "Hello",
+    "EverydayGenius",
+    "HopeEverythingGood"
+};
+printf("1. %s\\n", *(str+1));
+printf("2. %s\\n", (str[3]+8));
+printf("3. %c\\n", *(str[4]+4));`,
+q:"三行的輸出各為？（換行分隔）",ans:"WelcomeToHere\nGenius\nE",type:"output",
+exp:`1. <code>*(str+1)</code> = <code>str[1]</code> = "WelcomeToHere"（%s 輸出整個字串）<br>
+2. <code>str[3]+8</code>：從 "EverydayGenius" 第 9 個字元（E=0,v=1,...,G=8）→ "Genius"<br>
+3. <code>*(str[4]+4)</code>：從 "HopeEverythingGood" 第 5 個字元（H=0,o=1,p=2,e=3,E=4）→ 'E'`},
+
+{id:17,cat:"Pointer",title:"指標宣告解讀",
+code:`1. int p
+2. int *p
+3. int **p
+4. int p[10]
+5. int *p[10]
+6. int (*p)[10]
+7. int (*p)(int)
+8. int (*p[10])(int)`,
+q:"第 6 項 int (*p)[10] 的意義為？",ans:"pointer to an array of 10 integers",type:"concept",
+exp:`逐項解讀（重要！）：<br>
+1. int → 整數<br>
+2. int *p → 指向整數的指標<br>
+3. int **p → 指向（指向整數的指標）的指標<br>
+4. int p[10] → 含 10 個整數的陣列<br>
+5. int *p[10] → 含 10 個（指向整數的指標）的陣列<br>
+6. int (*p)[10] → <strong>指向「含 10 個整數的陣列」的指標</strong><br>
+7. int (*p)(int) → 指向函式的指標（接收 int，回傳 int）<br>
+8. int (*p[10])(int) → 含 10 個函式指標的陣列`},
+
+{id:18,cat:"Pointer",title:"&a+1 vs a+1",
+code:`int main() {
+    int a[5] = {1,2,3,4,5};
+    int *p = (int *)(&a+1);
+    printf("%d, %d", *(a+1), *(p-1));
+}`,
+q:"輸出為？（格式：A, B）",ans:"2, 5",type:"output",
+exp:`<code>&a</code> 型別是 <code>int (*)[5]</code>（整個陣列的位址）。<br>
+<code>&a+1</code> 跳過整個陣列（5 個 int = 20 bytes），指向 a[5] 之後。<br>
+<code>*(p-1)</code> 往回一個 int，指向 <code>a[4]</code> = <strong>5</strong>。<br>
+<code>*(a+1)</code> = <code>a[1]</code> = <strong>2</strong>。`},
+
+{id:19,cat:"Pointer",title:"fun(int *p) call by value",
+code:`void fun(int *p) {
+  static int q = 10;
+  p = &q;
+}
+int main() {
+  int r = 20;
+  int *p = &r;
+  fun(p);
+  printf("%d", *p);
+  return 0;
+}`,
+q:"輸出為？",ans:"20",type:"output",
+exp:`<code>fun(p)</code> 傳入的是指標值的副本。函式內 <code>p = &q</code> 只改了副本，不影響 main 中的 <code>p</code>。<br>
+main 中 <code>p</code> 仍指向 <code>r</code>，所以 <code>*p = 20</code>。<br>
+要改變 p 的指向，需傳 <code>int **p</code> 並傳入 <code>&p</code>。`},
+
+{id:20,cat:"Pointer",title:"sizeof(p) vs sizeof(arr) — 指標陣列",
+code:`char *a[] = {"abc", "def", "ghijk", "lmnop"};
+char *b = a[2];
+printf("%d\\n", sizeof(a));
+printf("%d\\n", sizeof(b));
+printf("%d\\n", sizeof(a[2]));
+printf("%d\\n", sizeof(b[2]));`,
+q:"在 64 位元系統，四行輸出為？（換行分隔）",ans:"32\n8\n8\n1",type:"output",
+exp:`1. <code>sizeof(a)</code>：4 個 <code>char*</code>，每個 8 bytes → <strong>32</strong><br>
+2. <code>sizeof(b)</code>：b 是 <code>char*</code>，指標大小 → <strong>8</strong><br>
+3. <code>sizeof(a[2])</code>：a[2] 是 <code>char*</code> → <strong>8</strong><br>
+4. <code>sizeof(b[2])</code>：b[2] = *(b+2) 是 <code>char</code> → <strong>1</strong>`},
+
+// ─── Flow Control ───
+{id:21,cat:"Flow Control",title:"switch fall-through",
+code:`int main() {
+   int i=0;
+   for(i=0; i<20; i++) {
+     switch(i) {
+       case 0: i+=5;
+       case 1: i+=2;
+       case 5: i+=5;
+       default: i+=4; break;
+     }
+     printf("%d  ", i);
+   }
+   return 0;
+}`,
+q:"輸出為？",ans:"16  21",type:"output",
+exp:`i=0 進入 case 0，沒有 break，繼續 fall-through：<br>
+0+5=5 → +2=7 → +5=12 → +4=16，break。印 <strong>16</strong>。<br>
+i=17，case 沒有 17，執行 default：17+4=21，break。印 <strong>21</strong>。<br>
+i=22 不滿足 i<20，結束。`},
+
+{id:22,cat:"Flow Control",title:"for 後加分號",
+code:`void main() {
+    double k = 0;
+    for (k = 0.0; k < 3.0; k++);
+    printf("%lf\\n", k);
+}`,
+q:"輸出為？",ans:"3.000000",type:"output",
+exp:`for 迴圈末尾有分號 <code>;</code>，代表迴圈主體是空語句。<br>
+迴圈執行到 k=3.0 時不滿足 k<3.0 而結束，此時 k=3.0。<br>
+<code>printf("%lf", 3.0)</code> 輸出 <code>3.000000</code>`},
+
+{id:23,cat:"Flow Control",title:"printf 作為條件",
+code:`int main() {
+    if (printf("geeks"))
+        switch (printf("for"))
+            while (printf("geeks"))
+                return 0;
+}`,
+q:"輸出為？",ans:"geeksfor",type:"output",
+exp:`1. <code>printf("geeks")</code> 印出 "geeks" 並回傳 5（字元數），5≠0 → 進入 if。<br>
+2. <code>printf("for")</code> 印出 "for" 並回傳 3，switch(3)：沒有 case 3，直接離開。<br>
+while 不會執行。最終輸出：<strong>geeksfor</strong>`},
+
+{id:24,cat:"Flow Control",title:"switch 內的宣告",
+code:`int main() {
+    int a = 1;
+    switch(a) {
+        int b = 20;
+        case 1:
+            printf("b is %d\\n", b);
+            break;
+        default:
+            printf("b is %d\\n", b);
+            break;
+    }
+    return 0;
+}`,
+q:"輸出為？",ans:"b is 0",type:"output",
+exp:`switch(1) 直接跳到 case 1，跳過了 <code>int b = 20;</code> 這行。<br>
+<code>b</code> 有宣告（在 switch 作用域內），但初始化語句被跳過，所以 b 是未初始化的值（通常為 0 或垃圾值）。<br>
+gcc 通常會輸出 <code>b is 0</code>，但嚴格來說是 undefined behavior。`},
+
+{id:25,cat:"Flow Control",title:"static int 在 for 迴圈",
+code:`int main() {
+    static int i;
+    for (i++; ++i; i++) {
+        printf("%d ", i);
+        if (i == 6)
+            break;
+    }
+    return 0;
+}`,
+q:"輸出為？",ans:"2 4 6",type:"output",
+exp:`<code>static int i</code> 初始為 0。<br>
+初始化：i++ → i=1<br>
+條件：++i=2，2≠0 → 進迴圈，印 <strong>2</strong><br>
+更新：i++=3；條件：++i=4，4≠0 → 印 <strong>4</strong><br>
+更新：i++=5；條件：++i=6，6≠0 → 印 <strong>6</strong>，break<br>
+輸出：<code>2 4 6</code>`},
+
+{id:26,cat:"Flow Control",title:"static 函式與 for 計時器",
+code:`int fun() {
+    int static num = 10;
+    return num--;
+}
+int main() {
+    for (fun(); fun(); fun()) {
+        printf("%d ", fun());
+    }
+    return 0;
+}`,
+q:"輸出為？",ans:"8 5 2",type:"output",
+exp:`fun() 每次呼叫回傳當前值後遞減：10→9→8→7→...<br>
+初始化：fun() 回傳10，num=9<br>
+條件：fun() 回傳9，num=8（9≠0）→ 印：fun()=8，num=7<br>
+更新：fun()=7，num=6；條件：fun()=6，num=5 → 印：fun()=5，num=4<br>
+更新：fun()=4，num=3；條件：fun()=3，num=2 → 印：fun()=2，num=1<br>
+更新：fun()=1，num=0；條件：fun()=0 → 停止<br>
+輸出：<code>8 5 2</code>`},
+
+// ─── Struct & Enum ───
+{id:27,cat:"Struct & Enum",title:"struct 定義時不能初始化",
+code:`int main() {
+    struct site {
+        char name[] = "GeeksforGeeks";  // ❌
+        int no_of_pages = 200;          // ❌
+    };
+    struct site *ptr;
+    printf("%d", ptr->no_of_pages);
+    return 0;
+}`,
+q:"這段程式的結果為？",ans:"Compile Error",type:"error",
+exp:`struct 定義只是在宣告一種新的資料型態，<strong>不是變數宣告</strong>，不能在定義中初始化成員。<br>
+正確做法：先定義 struct，再宣告變數並初始化：<br>
+<code>struct site a = {"GeeksforGeeks", 200}; struct site *ptr = &a;</code>`},
+
+{id:28,cat:"Struct & Enum",title:"enum 是 read-only",
+code:`int main() {
+    enum{i=10, j=20, k=50};
+    printf("%d\\n", ++k);
+    return 0;
+}`,
+q:"這段程式的結果為？",ans:"Compile Error",type:"error",
+exp:`<code>enum</code> 常數不存在 data section，在編譯時期直接被數值替換（類似 #define）。<br>
+因此 enum 常數是 <strong>read-only</strong>，不能用 <code>++</code> 修改。<br>
+若只是要用值：<code>printf("%d", k+1);</code> 輸出 51。`},
+
+{id:29,cat:"Struct & Enum",title:"bit-field struct sizeof",
+code:`struct bitfield {
+    signed int a : 3;
+    unsigned int b : 13;
+    unsigned int c : 1;
+};
+struct bitfield bit1 = { 2, 14, 1 };
+printf("%ld\\n", sizeof(bit1));
+printf("%d\\n", bit1.a);
+printf("%d\\n", bit1.b);
+printf("%d\\n", bit1.c);`,
+q:"四行輸出為？（換行分隔）",ans:"4\n2\n14\n1",type:"output",
+exp:`bit-field 指定每個成員使用多少 bits：a=3+b=13+c=1=17 bits，全部可放入一個 32-bit int，所以 sizeof=<strong>4</strong>。<br>
+<code>a:3 signed</code>，值 2 = 0b010，在 3-bit signed 中：MSB=0（正數），值=<strong>2</strong>。<br>
+<code>b:13</code>，14 用 13 bits 完全可容納，值=<strong>14</strong>。<br>
+<code>c:1 unsigned</code>，值=<strong>1</strong>。`},
+
+{id:30,cat:"Struct & Enum",title:"struct copy 是 deep copy",
+code:`typedef struct tag {
+    char str[10];
+    int a;
+} har;
+har h1, h2 = { "IHelp", 10 };
+h1 = h2;
+h1.str[1] = 'h';
+printf("%s, %d\\n", h1.str, h1.a);
+printf("%s, %d\\n", h2.str, h2.a);`,
+q:"兩行輸出為？（換行分隔）",ans:"Ihelp, 10\nIHelp, 10",type:"output",
+exp:`C 語言 struct 賦值是 <strong>deep copy（硬複製）</strong>，包含陣列成員。<br>
+<code>h1 = h2</code> 複製了 str 陣列的所有字元到 h1 自己的空間。<br>
+<code>h1.str[1] = 'h'</code> 只改 h1 的副本，h2 不受影響。<br>
+（注意：一般情況下 <code>char arr1[] = arr2</code> 會編譯錯誤，但透過 struct 賦值可以！）`},
+
+// ─── I/O ───
+{id:31,cat:"I/O",title:"scanf 的回傳值",
+code:`int main() {
+    int x;
+    printf("%d", scanf("%d",&x));
+    /* input: 20 */
+    return 1;
+}`,
+q:"輸出為？",ans:"1",type:"output",
+exp:`<code>scanf()</code> 回傳<strong>成功讀取並賦值的數量</strong>（整數）。<br>
+輸入 20，成功賦值給 x，回傳 1。<br>
+<code>printf("%d", 1)</code> 印出 <strong>1</strong>。<br>
+（若輸入失敗，scanf 回傳 EOF 或 0）`},
+
+{id:32,cat:"I/O",title:"\\n \\b \\r 跳脫字元",
+code:`printf("\\new_c_question\\by");
+printf("\\rgeeksforgeeks");`,
+q:"最終顯示在終端機上的內容為？",ans:"geeksforgeeks",type:"output",
+exp:`第一個 printf：<code>\\n</code>=換行，<code>\\b</code>=退格（刪除前一個字元）。<br>
+輸出 "ew_c_questioy"（\\b 刪掉了 'n'）。<br>
+第二個 printf：<code>\\r</code>=回到行首，"geeksforgeeks" 覆蓋掉原本的內容。<br>
+最終顯示：<strong>geeksforgeeks</strong>`},
+
+{id:33,cat:"I/O",title:"gets() 安全漏洞",
+code:`char buff[10];
+memset(buff, 0, sizeof(buff));
+gets(buff);
+printf("\\n The buffer entered is [%s]\\n", buff);`,
+q:"gets() 有什麼安全問題？",ans:"不檢查緩衝區大小，造成緩衝區溢位",type:"concept",
+exp:`<code>gets()</code> 不會檢查輸入長度，若輸入超過緩衝區大小（10 bytes），會造成<strong>緩衝區溢位（Buffer Overflow）</strong>，可能覆蓋其他記憶體，是已知的安全漏洞。<br>
+C11 標準已將 <code>gets()</code> 完全移除。<br>
+應改用：<code>fgets(buff, sizeof(buff), stdin);</code>`},
+
+{id:34,cat:"I/O",title:"printf 回傳值作為偏移量",
+code:`char* fun() { return "awake"; }
+int main() {
+  printf("%s", fun() + printf("I see you"));
+  return 0;
+}`,
+q:"輸出為？",ans:"I see you",type:"output",
+exp:`<code>printf("I see you")</code> 先執行：印出 "I see you"，回傳 9（字元數）。<br>
+<code>fun() + 9</code>：從字串 "awake" 的起始位址 +9。<br>
+"awake" 只有 5 個字元，+9 已超出字串範圍，指向未定義記憶體。<br>
+<code>printf("%s", ...)</code> 從那個位置印到 \\0，輸出不可預測（通常為空或垃圾）。<br>
+確定的輸出：<strong>"I see you"</strong>（後面可能有垃圾）`},
+
+{id:35,cat:"I/O",title:"sizeof 不執行副作用",
+code:`int x, a = 0;
+x = sizeof(a++) ? printf("Geeks for Geeks\\n") : 0;
+printf("Value of x:%d\\n", x);
+printf("Value of a:%d", a);`,
+q:"三行輸出為？（換行分隔）",ans:"Geeks for Geeks\nValue of x:16\nValue of a:0",type:"output",
+exp:`<code>sizeof</code> 是<strong>編譯期運算子</strong>，只需知道型別大小，<strong>不執行表達式</strong>。<br>
+<code>sizeof(a++)</code> = <code>sizeof(int)</code> = 4，a 的值<strong>不變</strong>，仍為 0。<br>
+4（非零）→ true → 執行 <code>printf("Geeks for Geeks\\n")</code>，回傳 16（含 \\n 共 16 字元）。<br>
+x = 16，a = 0。`},
+
+{id:36,cat:"I/O",title:"fork() 與 printf buffer",
+code:`int main(void) {
+   int i;
+   for(i=0; i<2; i++) {
+      fork();
+      printf("-");
+   }
+   wait(NULL);
+   wait(NULL);
+   return 0;
+}`,
+q:"總共印出幾個 '-'？",ans:"8",type:"output",
+exp:`每次 fork() 複製 parent 的 buffer（含已緩衝但未輸出的 '-'）。<br>
+i=0：A fork→A,B；A,B 各 printf("-")→ A,B buffer 各有 1 個 '-'<br>
+i=1：A fork→A,C（C 繼承 A 的 buffer=1個'-'）；B fork→B,D（D 繼承 B 的 buffer）<br>
+A,B,C,D 各 printf("-")：A,B buffer=2，C,D buffer=2<br>
+4 個 process 各 flush 2 個 '-' = <strong>8 個</strong>`},
+
+// ─── Bit Manipulation ───
+{id:37,cat:"Bit Manipulation",title:"Bit 操作巨集",
+code:`#define set_bit(x,n)    ((x) |= (1<<n))
+#define clear_bit(x,n)  ((x) &= ~(1<<n))
+#define inverse_bit(x,n) ((x) ^= (1<<n))
+#define test_bit(x,n)   ((x) & (1<<(n)))`,
+q:"若 x=0b1010，set_bit(x,0) 後 x=？（二進位）",ans:"0b1011",type:"output",
+exp:`<code>set_bit</code>：用 OR 將特定位元設為 1。<br>
+<code>clear_bit</code>：用 AND NOT 將特定位元清為 0。<br>
+<code>inverse_bit</code>：用 XOR 將位元翻轉（0→1, 1→0）。<br>
+<code>test_bit</code>：用 AND 測試位元是否為 1。<br>
+x=1010, set bit 0 → 1010 | 0001 = <strong>1011</strong>`},
+
+{id:38,cat:"Bit Manipulation",title:"判斷是否為 2 的冪次方",
+code:`// 不能用除法
+bool isPower2(int n) {
+    return ____;
+}`,
+q:"填入完整判斷式（一行）",ans:"(n > 0) && !(n & (n-1))",type:"concept",
+exp:`關鍵觀察：2 的冪次方（如 4=100, 8=1000）的二進位只有一個 1。<br>
+<code>n & (n-1)</code> 的效果是消去最低位的 1：<br>
+8(1000) & 7(0111) = 0（只有一個1）→ 是 2 的冪。<br>
+9(1001) & 8(1000) = 8（不為0）→ 不是 2 的冪。<br>
+需額外判斷 n>0（避免 n=0 誤判為 true）。`},
+
+{id:39,cat:"Bit Manipulation",title:"大小寫轉換 XOR",
+code:`#define TOGGLE_CASE(c) ((c) ^ 32)`,
+q:"為何 ^ 32 可以切換大小寫？'A'=65, 'a'=97，差值為？",ans:"32",type:"output",
+exp:`'A'(65) = 0100_0001，'a'(97) = 0110_0001<br>
+差異只在第 5 bit（2^5 = 32 = 0010_0000）。<br>
+XOR 32 = 翻轉第 5 bit：大寫+32=小寫，小寫-32=大寫。<br>
+等同於 <code>c ^ 0x20</code>，是最高效的大小寫切換方式。`},
+
+{id:40,cat:"Bit Manipulation",title:"abs(n) 位元運算實作",
+code:`#define abs(n) (((n >> 31) ^ n) - (n >> 31))`,
+q:"對負數 n，n>>31 的值為？",ans:"-1",type:"output",
+exp:`對 32 位元 signed int：<br>
+正數：n>>31 = 0（算術右移，補符號位）<br>
+負數：n>>31 = -1（= 0xFFFFFFFF）<br>
+步驟：① <code>n^(-1)</code> = <code>~n</code>（位元取反）② <code>~n - (-1)</code> = <code>~n + 1</code> = <code>-n</code>（二補數）<br>
+正數：① <code>n^0</code>=n ② <code>n-0</code>=n → 結果 n`},
+
+// ─── Operator Precedence ───
+{id:41,cat:"Operator Precedence",title:"逗號運算子優先級",
+code:`int i;
+i = 1, 2, 3;
+printf("i = %d\\n", i);`,
+q:"輸出為？",ans:"i = 1",type:"output",
+exp:`<code>=</code> 的優先級高於 <code>,</code>，所以解析為 <code>(i = 1), 2, 3</code>。<br>
+i 被賦值 1；後面的 2 和 3 是逗號運算子的結果，被丟棄。<br>
+若想讓 i=3：應寫 <code>i = (1, 2, 3);</code>`},
+
+{id:42,cat:"Operator Precedence",title:"後置 ++ 與 + 的優先級",
+code:`int a = 5, b = 7, c;
+c = a+++b;
+printf("%d, %d, %d\\n", a, b, c);`,
+q:"輸出為？（格式：a, b, c）",ans:"6, 7, 12",type:"output",
+exp:`Postfix <code>++</code> 的優先級高於 <code>+</code>，所以 <code>a+++b</code> 解析為 <code>(a++) + b</code>。<br>
+計算：c = 5 + 7 = 12（用 a 的原始值），然後 a 變成 6。<br>
+結果：a=6, b=7, c=12`},
+
+{id:43,cat:"Operator Precedence",title:"==與=的優先級",
+code:`int x, y = 5, z = 5;
+x = y==z;
+printf("%d", x);`,
+q:"x 的值為？",ans:"1",type:"output",
+exp:`<code>==</code> 優先級高於 <code>=</code>，解析為 <code>x = (y==z)</code>。<br>
+y==z → 5==5 → true → 1。<br>
+x = 1。`},
+
+{id:44,cat:"Operator Precedence",title:"++*ptr++ 解析",
+code:`char arr[] = "geeksforgeeks";
+char *ptr = arr;
+while(*ptr != '\\0')
+    ++*ptr++;
+printf("%s %s", arr, ptr);`,
+q:"arr 的內容為？",ans:"hfflthpshfflt",type:"output",
+exp:`Postfix <code>++</code> 優先級最高，先算 <code>ptr++</code>（先用後移）。<br>
+Prefix <code>++</code> 和 <code>*</code> 同優先級，右到左結合，所以 <code>++*ptr++</code> = <code>++(*(ptr++))</code>。<br>
+效果：對當前字元 +1，同時移動指標。所有字元各加 1（g→h, e→f 等）。<br>
+arr = <strong>hfflthpshfflt</strong>；ptr 指向 '\\0'，印出空字串。`},
+
+{id:45,cat:"Operator Precedence",title:"XOR 交換兩變數",
+code:`int x = 10, y = 15;
+x ^= y ^= x ^= y;
+printf("%d %d", x, y);`,
+q:"輸出為？（格式：x y）",ans:"15 10",type:"output",
+exp:`<code>^=</code> 右結合，解析為 <code>x ^= (y ^= (x ^= y))</code>：<br>
+① x ^= y：x = 10^15 = 0b0101 = 5<br>
+② y ^= x：y = 15^5 = 0b1010 = 10<br>
+③ x ^= y：x = 5^10 = 0b1111 = 15<br>
+結果：x=15, y=10（完成交換！）<br>
+注意：這是 XOR swap，不需要暫存變數。`},
+
+{id:46,cat:"Operator Precedence",title:"三元運算子優先級",
+code:`int x;
+x = 5 > 8 ? 10 : 1 != 2 < 5 ? 20 : 30;
+printf("Value of x:%d", x);`,
+q:"x 的值為？",ans:"30",type:"output",
+exp:`優先級：<code>&gt;</code>, <code>&lt;</code> > <code>!=</code> > <code>?:</code><br>
+步驟：<br>
+① 5>8=0, 2<5=1 → <code>0 ? 10 : 1 != 1 ? 20 : 30</code><br>
+② 1!=1=0 → <code>0 ? 10 : 0 ? 20 : 30</code><br>
+③ ?:右結合 → <code>0 ? 10 : (0 ? 20 : 30)</code> = 0 ? 10 : 30 = <strong>30</strong>`},
+
+// ─── Data Types ───
+{id:47,cat:"Data Types",title:"unsigned int 無限迴圈",
+code:`int main() {
+    unsigned int i = 10;
+    while(i-- >= 0)
+        printf("%u ", i);
+    return 0;
+}`,
+q:"這個迴圈會停嗎？為什麼？",ans:"不會停，無限迴圈",type:"concept",
+exp:`<code>unsigned int</code> 永遠 ≥ 0，所以 <code>i-- >= 0</code> 永遠為 true。<br>
+當 i=0 時，後置遞減使 i 變成 UINT_MAX（4294967295），繼續迴圈。<br>
+這是使用 unsigned int 作為迴圈計數器的常見陷阱！<br>
+改為 <code>signed int</code> 即可正常停止。`},
+
+{id:48,cat:"Data Types",title:"signed int 1-bit bitfield",
+code:`bool is_one(int i) { return i == 1; }
+int main() {
+    struct { signed int a : 1; } obj = { .a = 1 };
+    puts(is_one(obj.a) ? "one" : "not one");
+    return 0;
+}`,
+q:"輸出為？",ans:"not one",type:"output",
+exp:`<code>signed int a : 1</code>：只用 1 bit 存，且是 signed。<br>
+1-bit signed 只有兩個值：0（位元0）和 -1（位元1，符號位）。<br>
+<code>.a = 1</code>：把 1 截成 1 bit → 位元模式 "1"，以 signed 解讀 = <strong>-1</strong>。<br>
+<code>is_one(obj.a)</code> → <code>-1 == 1</code> → false → 輸出 <strong>"not one"</strong>`},
+
+{id:49,cat:"Data Types",title:"signed char 溢出迴圈",
+code:`int main() {
+    signed char i = 0;
+    for(; i >= 0; i++);
+    printf("%d\\n", i);
+    return 0;
+}`,
+q:"輸出為？",ans:"-128",type:"output",
+exp:`<code>signed char</code> 範圍：-128 ~ +127。<br>
+當 i = 127 後 i++ 發生<strong>整數溢出（overflow）</strong>，變成 -128（undefined behavior，但在 x86 實際為 -128）。<br>
+i = -128 < 0，不滿足 i>=0，迴圈結束。<br>
+輸出：<strong>-128</strong>`},
+
+{id:50,cat:"Data Types",title:"signed + unsigned 混合運算",
+code:`void foo(void) {
+    unsigned int a = 6;
+    int b = -20;
+    (a+b > 6) ? puts("> 6") : puts("<= 6");
+}`,
+q:"輸出為？",ans:"> 6",type:"output",
+exp:`當 signed 和 unsigned 混合運算時，C 會將 signed 自動轉換為 unsigned。<br>
+<code>-20</code> 轉成 <code>unsigned int</code> = UINT_MAX - 19 ≈ 42 億，是很大的正數。<br>
+6 + (UINT_MAX-19) > 6 → true → 輸出 <strong>"> 6"</strong>。<br>
+這是隱式型別轉換的常見陷阱！`},
+
+// ─── Preprocessor ───
+{id:51,cat:"Preprocessor",title:"#define 重複定義",
+code:`#define a 10
+int main() {
+#define a 50
+    printf("%d", a);
+    return 0;
+}`,
+q:"輸出為？",ans:"50",type:"output",
+exp:`<code>#define</code> 可以在程式碼中重複定義（不會報錯，但可能有警告）。<br>
+後定義的會覆蓋前面的，所以 <code>a</code> = <strong>50</strong>。<br>
+（<code>const</code> 不能重複宣告，這是 #define 與 const 的差異之一）`},
+
+{id:52,cat:"Preprocessor",title:"typedef vs #define 的差異",
+code:`#define dPS struct s *
+typedef struct s * tPS;
+// 宣告兩個指標：
+dPS P1, P2;   // 有問題嗎？
+tPS P3, P4;   // 有問題嗎？`,
+q:"哪種方式能正確宣告 P1, P2 都是指標？",ans:"typedef",type:"concept",
+exp:`<code>#define dPS struct s *</code> 是文字替換：<br>
+<code>dPS P1, P2</code> → <code>struct s * P1, P2</code>：P1 是指標，但 <strong>P2 是 struct s</strong>！<br>
+<code>typedef struct s * tPS</code> 是型別別名：<br>
+<code>tPS P3, P4</code>：P3 和 P4 <strong>都是指標</strong>（因為 tPS 本身代表 struct s*）。<br>
+結論：typedef 更安全，有型別檢查。`},
+
+{id:53,cat:"Preprocessor",title:"八進位字面量與 # 字串化",
+code:`#define PrintInt(expr) printf("%s:%d\\n", #expr, (expr))
+int pot[] = {0001, 0010, 0100, 1000};
+for(int i=0; i<4; i++)
+    PrintInt(pot[i]);`,
+q:"四行輸出為？（換行分隔）",ans:"pot[i]:1\npot[i]:8\npot[i]:64\npot[i]:1000",type:"output",
+exp:`C/C++ 中以 <code>0</code> 開頭的整數字面量是<strong>八進位</strong>：<br>
+0001 = 1，0010 = 8，0100 = 64，1000 = 1000（無前導零=十進位）。<br>
+巨集中的 <code>#expr</code> 將 <code>expr</code> 字串化，印出 <code>"pot[i]"</code>。`},
+
+// ─── Programming ───
+{id:54,cat:"Programming",title:"反轉字串",
+code:`void strrev(char* str) {
+    int i = 0;
+    int j = strlen(str) - 1;
+    while(i < j) {
+        char c = str[i];
+        str[i] = str[j];
+        str[j] = c;
+        i++; j--;
+    }
+}`,
+q:"這個函式的時間複雜度為？",ans:"O(n)",type:"concept",
+exp:`使用雙指標從兩端向中間交換，每對字元只處理一次，執行 n/2 次交換，時間複雜度 <strong>O(n)</strong>，空間複雜度 <strong>O(1)</strong>。<br>
+是最佳的就地（in-place）字串反轉演算法。`},
+
+{id:55,cat:"Programming",title:"GCD 遞迴",
+code:`int gcd(int a, int b) {
+    return b == 0 ? a : gcd(b, a % b);
+}`,
+q:"gcd(48, 18) = ?",ans:"6",type:"output",
+exp:`歐幾里得算法：gcd(a, b) = gcd(b, a mod b)<br>
+gcd(48,18) → gcd(18,12) → gcd(12,6) → gcd(6,0) = <strong>6</strong><br>
+時間複雜度：O(log(min(a,b)))，是最高效的 GCD 算法。`},
+
+{id:56,cat:"Programming",title:"四捨五入（不用 if-else）",
+code:`int roundOff(float x) {
+    return (int)(x + 0.5);
+}`,
+q:"roundOff(5.5) 和 roundOff(5.4) 分別為？（格式：A B）",ans:"6 5",type:"output",
+exp:`技巧：加 0.5 後取整數部分。<br>
+5.5 + 0.5 = 6.0 → (int)6.0 = <strong>6</strong><br>
+5.4 + 0.5 = 5.9 → (int)5.9 = <strong>5</strong>（截斷，不是四捨五入）<br>
+利用 C 的型別轉換（直接截斷小數）實現四捨五入。`},
+
+{id:57,cat:"Programming",title:"strcpy 實作",
+code:`void my_strcpy(char *dst, const char *src) {
+    if(dst == NULL || src == NULL) return;
+    while(*src != '\\0') {
+        *dst = *src;
+        dst++; src++;
+    }
+    *dst = '\\0';  // 填上結尾
+}`,
+q:"上面的 strcpy 遺漏了什麼？（填空）",ans:"結尾的 null terminator / *dst = '\\0'",type:"concept",
+exp:`<code>strcpy</code> 必須在複製完後加上 <code>'\\0'</code> 結尾，否則目標字串沒有終止符。<br>
+（以上版本已包含 <code>*dst = '\\0'</code>，完整實作）<br>
+常見錯誤：複製字元後忘記終止符，導致 printf 讀取越界。`},
+
+{id:58,cat:"Programming",title:"Bubble Sort 時間複雜度",
+code:`void bubble_sort(int *arr, int len) {
+    for(int i = 0; i < len; i++) {
+        for(int j = 0; j < len-1-i; j++) {
+            if(arr[j] > arr[j+1]) {
+                int temp = arr[j];
+                arr[j] = arr[j+1];
+                arr[j+1] = temp;
+            }
+        }
+    }
+}`,
+q:"Bubble Sort 的最差時間複雜度為？",ans:"O(n^2)",type:"concept",
+exp:`雙層迴圈：外層 n 次，內層 n-1, n-2, ... 1 次，總計 n(n-1)/2 次比較。<br>
+最差 / 平均：<strong>O(n²)</strong><br>
+最佳（已排序）：O(n)（需要優化版本，加入 swapped flag）<br>
+空間複雜度：O(1)（就地排序）`},
+
+{id:59,cat:"Programming",title:"3的倍數判斷（不用乘除）",
+code:`// 數學原理：
+// 2^0 ≡ 1 (mod 3)
+// 2^1 ≡ 2 (mod 3)
+// 所以偶數位的1之和 == 奇數位的1之和 時，n 是3的倍數`,
+q:"這個判斷是基於什麼數學原理？",ans:"偶數位bit和與奇數位bit和相等時為3的倍數",type:"concept",
+exp:`n = b₀×2⁰ + b₁×2¹ + ... ≡ (偶數位之和)×1 + (奇數位之和)×2 (mod 3)<br>
+當偶數位之和 E = 奇數位之和 O 時：n ≡ E + 2E = 3E ≡ 0 (mod 3)<br>
+這是一種純位元運算的 3 的倍數判斷，時間複雜度 O(log n)。`},
+
+{id:60,cat:"Programming",title:"Queue FIFO 實作",
+code:`// 環形 Queue
+typedef struct {
+    int data[MAX_SIZE];
+    int front, rear, count;
+} Queue;
+// push: rear = (rear+1) % MAX_SIZE
+// pop:  front = (front+1) % MAX_SIZE`,
+q:"環形 Queue 的 isFull 條件為？",ans:"count == MAX_SIZE",type:"concept",
+exp:`環形（Circular）Queue 的三個關鍵條件：<br>
+<strong>isEmpty</strong>：count == 0<br>
+<strong>isFull</strong>：count == MAX_SIZE<br>
+<strong>push</strong>：data[rear] = val; rear = (rear+1) % MAX_SIZE; count++;<br>
+<strong>pop</strong>：val = data[front]; front = (front+1) % MAX_SIZE; count--;<br>
+使用 count 避免了 front==rear 無法區分空/滿的問題。`},
+
+// ══════════════════════════════════════════
+// ★ 補充題：變形題 / 陷阱題 / 科技業面試常考
+// ══════════════════════════════════════════
+
+// ─── 陷阱：Pointer 進階 ───
+{id:61,cat:"Pointer 陷阱",title:"陷阱：陣列名稱不能自增",
+code:`int main() {
+    int arr[] = {1, 2, 3, 4, 5};
+    arr++;           // 合法嗎？
+    printf("%d", *arr);
+    return 0;
+}`,
+q:"這段程式的結果為？",ans:"Compile Error",type:"error",
+exp:`陣列名稱 <code>arr</code> 是<strong>常數指標（const pointer）</strong>，指向陣列首元素，<strong>不能被修改或自增</strong>。<br>
+<code>arr++</code> → 編譯錯誤：<code>error: lvalue required as increment operand</code><br>
+若要移動：需先 <code>int *p = arr; p++;</code>`},
+
+{id:62,cat:"Pointer 陷阱",title:"陷阱：指標 +1 跳多少 bytes？",
+code:`int main() {
+    int  a = 0x12345678;
+    int *p = &a;
+    char *cp = (char *)&a;
+    printf("%p\\n", (void*)p);
+    printf("%p\\n", (void*)(p+1));
+    printf("%p\\n", (void*)(cp+1));
+    return 0;
+}`,
+q:"p+1 和 cp+1 分別移動幾 bytes？（格式：A B）",ans:"4 1",type:"output",
+exp:`指標的 <code>+1</code> 是以 <strong>所指型別大小</strong> 為單位移動：<br>
+<code>int *p</code>：+1 移動 <code>sizeof(int)</code> = <strong>4 bytes</strong><br>
+<code>char *cp</code>：+1 移動 <code>sizeof(char)</code> = <strong>1 byte</strong><br>
+這是指標算術的核心概念，面試必考！`},
+
+{id:63,cat:"Pointer 陷阱",title:"陷阱：指標陣列 vs 陣列指標",
+code:`int a[3][4];
+int (*p)[4] = a;   // A
+int *q[4];         // B`,
+q:"A 和 B 的型別分別是什麼？（概念題）",ans:"A是指向4個int陣列的指標，B是包含4個int指標的陣列",type:"concept",
+exp:`<strong>A: <code>int (*p)[4]</code></strong> — pointer to array of 4 ints<br>
+括號改變優先級：先是指標，然後指向 int[4]。<br>
+<code>p+1</code> 跳過整個 4 個 int（16 bytes）。<br>
+<strong>B: <code>int *q[4]</code></strong> — array of 4 pointers to int<br>
+沒有括號：先是陣列，每個元素是 int*。<br>
+<code>sizeof(q)</code> = 4 × sizeof(int*) = 32（64位元）`},
+
+{id:64,cat:"Pointer 陷阱",title:"陷阱：strcmp 不能用 == 比較字串",
+code:`#include <string.h>
+int main() {
+    char *s1 = "hello";
+    char *s2 = "hello";
+    if (s1 == s2)
+        printf("equal");
+    else
+        printf("not equal");
+    return 0;
+}`,
+q:"輸出為？（不確定因素？）",ans:"equal（但行為未定義，依編譯器）",type:"concept",
+exp:`<code>s1 == s2</code> 比較的是<strong>指標的位址</strong>，不是字串內容！<br>
+某些編譯器會將相同的 string literal 合併到同一個位址（string interning），此時 s1==s2 為 true；但這是<strong>編譯器行為，不保證</strong>。<br>
+正確比較方式：<code>strcmp(s1, s2) == 0</code><br>
+陷阱：== 和 != 都不能用於字串比較，是初學者最常犯的錯誤！`},
+
+{id:65,cat:"Pointer 陷阱",title:"陷阱：free 後繼續使用（Use-After-Free）",
+code:`int main() {
+    int *p = (int*)malloc(sizeof(int));
+    *p = 42;
+    free(p);
+    printf("%d\\n", *p);   // 危險！
+    *p = 100;               // 更危險！
+    return 0;
+}`,
+q:"這段程式有什麼問題？",ans:"Use-After-Free，free後p是dangling pointer",type:"concept",
+exp:`<code>free(p)</code> 釋放記憶體後，<code>p</code> 成為 <strong>dangling pointer（懸空指標）</strong>。<br>
+繼續讀寫 <code>*p</code> 是 <strong>undefined behavior</strong>，可能：<br>
+① 偶然成功（記憶體尚未被覆寫）<br>
+② Segfault<br>
+③ 資料損壞（memory corruption）—— 最難除錯的 bug！<br>
+好習慣：<code>free(p); p = NULL;</code> 後再檢查 <code>if(p != NULL)</code>`},
+
+{id:66,cat:"Pointer 陷阱",title:"陷阱：double free",
+code:`int main() {
+    int *p = (int*)malloc(sizeof(int));
+    int *q = p;    // 兩個指標指向同一塊記憶體
+    free(p);
+    free(q);       // 對同一塊記憶體 free 兩次
+    return 0;
+}`,
+q:"這段程式有什麼問題？",ans:"Double free，對同一記憶體釋放兩次，undefined behavior",type:"concept",
+exp:`<strong>Double free</strong> 是嚴重的記憶體錯誤：<br>
+第一次 <code>free(p)</code>：正常釋放記憶體，加入 free list。<br>
+第二次 <code>free(q)</code>：對已釋放的位址再次 free → undefined behavior。<br>
+後果：記憶體管理結構損壞（heap corruption），可能被利用作為安全漏洞（heap exploitation）。<br>
+偵測工具：Valgrind, AddressSanitizer（<code>-fsanitize=address</code>）`},
+
+{id:67,cat:"Pointer 陷阱",title:"陷阱：realloc 回傳 NULL 的陷阱",
+code:`int *p = malloc(10 * sizeof(int));
+p = realloc(p, 1000000000 * sizeof(int));
+// 如果 realloc 失敗...`,
+q:"這段程式為何危險？",ans:"realloc失敗回傳NULL，原指標遺失，造成memory leak",type:"concept",
+exp:`<code>realloc</code> 失敗時回傳 <strong>NULL</strong>，但<strong>原本的記憶體不會自動釋放</strong>。<br>
+<code>p = realloc(p, huge_size)</code> → 失敗 → p=NULL，原本的 10 個 int 的記憶體永遠找不回來 → <strong>Memory Leak</strong>！<br>
+正確寫法：<br>
+<code>int *tmp = realloc(p, new_size);<br>
+if(tmp == NULL) { free(p); return; }<br>
+p = tmp;</code>`},
+
+{id:68,cat:"Pointer 陷阱",title:"陷阱：sizeof 與 malloc 的常見錯誤",
+code:`// 方法A（有時錯）
+int *p1 = malloc(sizeof(int*));
+// 方法B（正確）
+int *p2 = malloc(sizeof(int));
+// 方法C（最安全，推薦）
+int *p3 = malloc(sizeof(*p3));`,
+q:"方法A為何可能有問題？",ans:"sizeof(int*)是指標大小(8)，不是int大小(4)",type:"concept",
+exp:`<code>sizeof(int*)</code> 是<strong>指標的大小</strong>（64位元=8，32位元=4）。<br>
+<code>sizeof(int)</code> 是 int 的大小（通常=4）。<br>
+在 32 位元系統兩者剛好相等，A 看似正確；但在 64 位元系統 <code>sizeof(int*)</code>=8 > <code>sizeof(int)</code>=4，多分配了記憶體（不會立刻崩潰，但浪費且容易誤導）。<br>
+<strong>最佳實踐</strong>：<code>malloc(sizeof(*p))</code>，自動跟隨指標型別，永遠正確。`},
+
+// ─── 陷阱：Undefined Behavior ───
+{id:69,cat:"未定義行為",title:"陷阱：i++ + ++i（經典UB）",
+code:`int main() {
+    int i = 0;
+    int j = i++ + ++i;
+    printf("%d %d\\n", i, j);
+    return 0;
+}`,
+q:"輸出為？",ans:"未定義行為（Undefined Behavior）",type:"concept",
+exp:`在兩個 sequence points 之間，對同一變數修改超過一次 → <strong>Undefined Behavior</strong>！<br>
+C 標準不定義 <code>i++</code> 和 <code>++i</code> 在同一表達式中的執行順序。<br>
+不同編譯器/版本可能輸出：2 1、2 2、2 3 等不同結果。<br>
+C11 引入 sequenced-before 概念，但此類寫法在任何版本均應避免。`},
+
+{id:70,cat:"未定義行為",title:"陷阱：函式參數求值順序",
+code:`int x = 5;
+printf("%d %d %d\\n", x++, x++, x++);`,
+q:"輸出為？",ans:"未定義（compiler dependent）",type:"concept",
+exp:`C 標準<strong>未規定函式參數的求值順序</strong>！<br>
+GCC（左到右）可能輸出：5 6 7<br>
+其他編譯器（右到左）可能輸出：7 6 5<br>
+後置 ++ 的副作用發生時機也未定義。<br>
+這是面試中最常出現的 UB 題，答案永遠是「未定義行為」。`},
+
+{id:71,cat:"未定義行為",title:"陷阱：修改 const 變數",
+code:`int main() {
+    const int x = 10;
+    int *p = (int*)&x;
+    *p = 20;
+    printf("%d %d\\n", x, *p);
+    return 0;
+}`,
+q:"輸出為？",ans:"10 20（或UB，依編譯器優化）",type:"concept",
+exp:`透過強制轉型拿到 const 變數的非 const 指標，再修改它 → <strong>Undefined Behavior</strong>！<br>
+常見結果（gcc -O2）：<br>
+<code>x</code> 可能仍印 10（編譯器已將 x 優化為常數），<code>*p</code> 印 20（實際記憶體被改）。<br>
+這說明：const 是對<strong>編譯器的承諾</strong>，強行破壞後結果不可預期。`},
+
+{id:72,cat:"未定義行為",title:"陷阱：讀取未初始化的變數",
+code:`int main() {
+    int x;
+    if(x > 0)
+        printf("positive\\n");
+    else
+        printf("non-positive\\n");
+    return 0;
+}`,
+q:"輸出為？",ans:"未定義行為（indeterminate value）",type:"concept",
+exp:`local 變數未初始化 → 值是<strong>不確定的（indeterminate）</strong> → 讀取是 UB！<br>
+在 debug build 可能恰好為 0；release build 可能是任何值。<br>
+與 global/static 變數不同：<br>
+<code>global int x;</code> → 自動初始化為 0（保證）。<br>
+<code>static int x;</code> → 自動初始化為 0（保證）。<br>
+<code>local int x;</code> → 垃圾值（不保證）。`},
+
+{id:73,cat:"未定義行為",title:"陷阱：signed int 溢出",
+code:`int main() {
+    int x = INT_MAX;
+    printf("%d\\n", x + 1);
+    return 0;
+}`,
+q:"輸出為？",ans:"未定義行為（但在x86通常是INT_MIN）",type:"concept",
+exp:`<strong>signed integer overflow 是 Undefined Behavior！</strong><br>
+unsigned overflow 是定義行為（wraps around），但 signed 不是。<br>
+gcc -O2 可能將 <code>x + 1 > x</code> 優化為恆真（假設沒有溢出）。<br>
+x86 實際上 INT_MAX(0x7FFFFFFF)+1 = -2147483648(0x80000000) = INT_MIN<br>
+但不應依賴此行為！使用 <code>__builtin_add_overflow()</code> 或 unsigned 來避免。`},
+
+// ─── 陷阱：Type Conversion ───
+{id:74,cat:"型別轉換陷阱",title:"陷阱：整數提升（Integer Promotion）",
+code:`#include <stdio.h>
+int main() {
+    char a = 0xFF;
+    unsigned char b = 0xFF;
+    printf("a=%d, b=%d\\n", a, b);
+    if(a == b)
+        printf("equal\\n");
+    else
+        printf("not equal\\n");
+    return 0;
+}`,
+q:"輸出為？（兩行）",ans:"a=-1, b=255\nnot equal",type:"output",
+exp:`<code>char</code> 在多數平台是 signed，0xFF = -1（8-bit signed）。<br>
+<code>unsigned char</code> 0xFF = 255。<br>
+比較時兩者都被提升為 <code>int</code>：a→-1，b→255。<br>
+-1 ≠ 255 → <strong>"not equal"</strong><br>
+這是嵌入式系統的常見 bug！應明確指定 <code>signed char</code> 或 <code>unsigned char</code>。`},
+
+{id:75,cat:"型別轉換陷阱",title:"陷阱：size_t 減法下溢",
+code:`#include <string.h>
+int main() {
+    char *s = "hello";
+    size_t len = strlen(s);
+    if(len - 10 > 0)      // 看起來不可能？
+        printf("greater\\n");
+    else
+        printf("not greater\\n");
+    return 0;
+}`,
+q:"輸出為？",ans:"greater",type:"output",
+exp:`<code>size_t</code> 是 <strong>unsigned</strong> 型別（通常是 unsigned long）。<br>
+<code>len = 5</code>（"hello" 的長度），<code>len - 10 = 5 - 10</code>。<br>
+unsigned 5 - 10 → 下溢（wrap around）→ 變成一個很大的正數（如 18446744073709551611）。<br>
+這個巨大的正數 > 0 → 條件為真 → 輸出 <strong>"greater"</strong>！<br>
+嵌入式/系統程式設計的超經典陷阱！`},
+
+{id:76,cat:"型別轉換陷阱",title:"陷阱：浮點數比較",
+code:`int main() {
+    float a = 0.1f + 0.2f;
+    if(a == 0.3f)
+        printf("equal\\n");
+    else
+        printf("not equal: %.10f\\n", a);
+    return 0;
+}`,
+q:"輸出為？",ans:"not equal: 0.3000000119",type:"output",
+exp:`浮點數在二進位中無法精確表示 0.1、0.2、0.3。<br>
+0.1f + 0.2f ≈ 0.30000001192...，不等於 0.3f（0.29999999...）。<br>
+永遠不要用 <code>==</code> 比較浮點數！<br>
+正確做法：<code>fabs(a - 0.3f) < 1e-6f</code>（指定容許誤差 epsilon）`},
+
+{id:77,cat:"型別轉換陷阱",title:"陷阱：int / int 整數除法",
+code:`int main() {
+    int a = 5, b = 2;
+    float result = a / b;
+    printf("%.1f\\n", result);
+    return 0;
+}`,
+q:"輸出為？",ans:"2.0",type:"output",
+exp:`<code>a / b</code> 兩個運算元都是 <code>int</code> → 整數除法，結果是 <code>2</code>（捨去小數）。<br>
+然後把整數 2 賦值給 <code>float result</code> → 2.0。<br>
+若要得到 2.5：<code>float result = (float)a / b;</code> 或 <code>5.0f / 2</code>。<br>
+這是面試超常見的基礎陷阱！`},
+
+{id:78,cat:"型別轉換陷阱",title:"陷阱：char 與 EOF 比較",
+code:`int main() {
+    char c;
+    while((c = getchar()) != EOF)
+        putchar(c);
+    return 0;
+}`,
+q:"這段程式有什麼潛在的 bug？",ans:"char可能是unsigned，EOF=-1無法被正確偵測",type:"concept",
+exp:`<code>EOF</code> 通常定義為 <code>-1</code>。<br>
+若 <code>char</code> 是 <strong>unsigned char</strong>（平台相關），值範圍 0~255，無法存放 -1。<br>
+<code>getchar()</code> 回傳 <code>int</code>（-1 to 255），強制存入 unsigned char 時 -1 → 255 → 永遠不等於 EOF → <strong>無限迴圈</strong>！<br>
+正確寫法：<code>int c; while((c = getchar()) != EOF)</code>（用 int 接收）`},
+
+// ─── 陷阱：Macro 進階 ───
+{id:79,cat:"Preprocessor 陷阱",title:"陷阱：Macro 缺少括號的副作用",
+code:`#define SQUARE(x) x*x
+int main() {
+    printf("%d\\n", SQUARE(3+2));
+    printf("%d\\n", SQUARE(5));
+    return 0;
+}`,
+q:"兩行輸出為？（換行分隔）",ans:"11\n25",type:"output",
+exp:`<code>SQUARE(3+2)</code> 展開為 <code>3+2*3+2</code> = 3+6+2 = <strong>11</strong>（不是 25！）<br>
+<code>SQUARE(5)</code> 展開為 <code>5*5</code> = <strong>25</strong>（正確）<br>
+修正：<code>#define SQUARE(x) ((x)*(x))</code><br>
+每個參數和整個表達式都加括號，是 macro 的最佳實踐！`},
+
+{id:80,cat:"Preprocessor 陷阱",title:"陷阱：Macro 參數被執行兩次",
+code:`#define MAX(a,b) ((a)>(b)?(a):(b))
+int x = 5;
+int result = MAX(x++, 3);
+printf("result=%d, x=%d\\n", result, x);`,
+q:"輸出為？",ans:"result=5, x=7",type:"output",
+exp:`<code>MAX(x++, 3)</code> 展開為 <code>((x++)>(3)?(x++):(3))</code><br>
+① 條件 <code>x++ > 3</code>：x=5 > 3，條件真，x 變 6。<br>
+② 結果取 <code>x++</code>：回傳 x=6，x 變 7。<br>
+x++ 被執行了 <strong>兩次</strong>！這是 macro 的最大陷阱。<br>
+解決：改用 inline 函式（C99）或 GNU 的 <code>({ })</code> 語法。`},
+
+{id:81,cat:"Preprocessor 陷阱",title:"陷阱：多行 Macro 缺 do-while",
+code:`#define SWAP(a,b) \\
+    int tmp = a; \\
+    a = b; \\
+    b = tmp;
+
+int main() {
+    int x=1, y=2;
+    if(x > y)
+        SWAP(x, y);   // 沒有大括號！
+    printf("%d %d\\n", x, y);
+    return 0;
+}`,
+q:"這段程式有什麼問題？",ans:"多行macro沒有大括號，if只執行第一行",type:"concept",
+exp:`<code>if(x>y) SWAP(x,y)</code> 展開後：<br>
+<code>if(x>y) int tmp = a;</code>（只有這行在 if 內）<br>
+<code>a = b; b = tmp;</code>（這兩行無論如何都執行）<br>
+正確的多行 Macro 寫法：<br>
+<code>#define SWAP(a,b) do { int tmp=(a); (a)=(b); (b)=tmp; } while(0)</code><br>
+<code>do-while(0)</code> 包裝可以安全地用在 if/else 中而不需要額外大括號。`},
+
+{id:82,cat:"Preprocessor 陷阱",title:"陷阱：## 符號連接（Token Pasting）",
+code:`#define CONCAT(a, b) a##b
+#define MAKE_VAR(n) int var##n
+int main() {
+    MAKE_VAR(1) = 10;
+    MAKE_VAR(2) = 20;
+    printf("%d %d\\n", var1, var2);
+    return 0;
+}`,
+q:"輸出為？",ans:"10 20",type:"output",
+exp:`<code>##</code> 是 token-pasting 運算子，把兩個 token 連接成一個。<br>
+<code>MAKE_VAR(1)</code> → <code>int var1</code><br>
+<code>MAKE_VAR(2)</code> → <code>int var2</code><br>
+這個技巧常用於：自動生成變數名、函式名，或在嵌入式系統中批量定義暫存器。`},
+
+// ─── 陷阱：Memory Layout ───
+{id:83,cat:"記憶體佈局",title:"struct padding 計算",
+code:`struct A {
+    char  a;    // 1 byte
+    int   b;    // 4 bytes
+    char  c;    // 1 byte
+    double d;   // 8 bytes
+};
+struct B {
+    double d;   // 8 bytes
+    int    b;   // 4 bytes
+    char   a;   // 1 byte
+    char   c;   // 1 byte
+};`,
+q:"sizeof(A) 和 sizeof(B) 分別為？（格式：A B）",ans:"24 16",type:"output",
+exp:`<strong>struct A</strong>：最大成員 double=8，按 8 對齊。<br>
+a(1)+pad(3)+b(4)+c(1)+pad(7)+d(8) = <strong>24 bytes</strong><br>
+<strong>struct B</strong>：d(8)+b(4)+a(1)+c(1)+pad(2) = 16，已對齊到 8 → <strong>16 bytes</strong><br>
+<strong>重要技巧</strong>：把大型成員放前面可減少 padding，節省記憶體！<br>
+可以用 <code>__attribute__((packed))</code> 強制不對齊（但有效能代價）。`},
+
+{id:84,cat:"記憶體佈局",title:"union 大小與成員共享",
+code:`union U {
+    int    i;
+    float  f;
+    char   c[8];
+};
+printf("%zu\\n", sizeof(union U));
+union U u;
+u.i = 0x41424344;
+printf("%c\\n", u.c[0]);  // little-endian`,
+q:"sizeof 輸出和 printf 輸出為？（換行分隔，假設 little-endian）",ans:"8\nD",type:"output",
+exp:`Union 大小 = 最大成員 = <code>char c[8]</code> = <strong>8 bytes</strong>。<br>
+<code>u.i = 0x41424344</code>（little-endian）在記憶體中：<br>
+位址低→高：44 43 42 41<br>
+<code>u.c[0]</code> = 0x44 = <strong>'D'</strong>（ASCII 68）<br>
+Union 常用於型別雙關（type punning）和省記憶體的多型態結構。`},
+
+{id:85,cat:"記憶體佈局",title:"BSS vs Data vs Stack 分類",
+code:`int g1 = 10;          // A
+int g2;               // B
+static int s1 = 5;    // C
+static int s2;        // D
+void foo() {
+    int l1 = 1;       // E
+    static int l2;    // F
+}`,
+q:"A~F 各存放在哪個記憶體區段？（概念題）",ans:"A:data, B:BSS, C:data, D:BSS, E:stack, F:BSS",type:"concept",
+exp:`<strong>Data Section</strong>（已初始化）：A(<code>g1=10</code>), C(<code>s1=5</code>)<br>
+<strong>BSS Section</strong>（未初始化，自動歸零）：B(<code>g2</code>), D(<code>s2</code>), F(<code>l2</code>)<br>
+<strong>Stack</strong>：E(<code>l1</code>，局部變數)<br>
+<br>
+<code>static</code> 變數無論在哪宣告，生命週期都是整個程式，存在 BSS 或 Data。<br>
+<code>local static</code> 的 scope 限制在函式內，但 lifetime 是全程式。`},
+
+// ─── 陷阱：Flow Control ───
+{id:86,cat:"Flow Control 陷阱",title:"陷阱：Dangling Else",
+code:`int x = 1, y = 0;
+if(x > 0)
+    if(y > 0)
+        printf("A\\n");
+else
+    printf("B\\n");`,
+q:"輸出為？",ans:"B",type:"output",
+exp:`C 語言中 <code>else</code> 總是與<strong>最近的 if</strong> 配對（dangling else 問題）！<br>
+雖然縮排看起來 else 屬於外層 if，但實際上：<br>
+<code>if(y>0) printf("A\\n"); else printf("B\\n");</code><br>
+x=1>0 → 進入 if；y=0，不滿足 y>0 → 執行 else → 輸出 <strong>"B"</strong><br>
+若要讓 else 屬於外層：必須加大括號 <code>if(x>0) { if(y>0) ... } else ...</code>`},
+
+{id:87,cat:"Flow Control 陷阱",title:"陷阱：continue 在 switch 裡",
+code:`for(int i = 0; i < 3; i++) {
+    switch(i) {
+        case 1:
+            continue;   // 這個 continue 作用於什麼？
+        default:
+            printf("%d ", i);
+    }
+}`,
+q:"輸出為？",ans:"0 2",type:"output",
+exp:`<code>switch</code> 中的 <code>continue</code> <strong>作用於外層的 for 迴圈</strong>，而不是 switch 本身。<br>
+i=0：default → 印 <strong>0</strong><br>
+i=1：case 1 → continue → 直接跳到 for 的下一次迭代（i++）<br>
+i=2：default → 印 <strong>2</strong><br>
+輸出：<code>0 2</code>`},
+
+{id:88,cat:"Flow Control 陷阱",title:"陷阱：goto 跳過變數初始化",
+code:`int main() {
+    goto label;
+    int x = 10;   // 被跳過
+    label:
+    printf("%d\\n", x);
+    return 0;
+}`,
+q:"這段程式有什麼問題？",ans:"goto跳過了x的初始化，x是indeterminate value",type:"concept",
+exp:`<code>goto label</code> 跳過了 <code>int x = 10</code> 的初始化。<br>
+C 標準中，跳過變數初始化然後使用該變數是 <strong>undefined behavior</strong>。<br>
+GCC 通常會發出警告：<code>warning: jump into scope of variable 'x'</code><br>
+這也是 goto 被認為危險的原因之一，使程式流程難以追蹤。`},
+
+// ─── 變形題：Bit Manipulation ───
+{id:89,cat:"Bit Manipulation",title:"變形：x & (x-1) 的應用",
+code:`int fun(unsigned int n) {
+    int count = 0;
+    while(n) {
+        count++;
+        n = n & (n-1);
+    }
+    return count;
+}`,
+q:"fun(255) 的回傳值為？",ans:"8",type:"output",
+exp:`<code>n & (n-1)</code> 每次消去 n 的最低位的 1。<br>
+255 = 0b11111111（8個1），每次循環消去一個1，共 8 次 → 回傳 <strong>8</strong>。<br>
+這是 <strong>Brian Kernighan's bit counting</strong> 演算法，時間複雜度 O(set bits)，比逐位檢查（O(32)）更高效。<br>
+應用：counting bits, check power of 2, find lowest set bit。`},
+
+{id:90,cat:"Bit Manipulation",title:"陷阱：位移超過型別大小",
+code:`int main() {
+    int x = 1;
+    printf("%d\\n", x << 32);
+    unsigned int y = 0xFFFFFFFF;
+    printf("%u\\n", y >> 32);
+    return 0;
+}`,
+q:"這段程式的結果為？",ans:"未定義行為（Undefined Behavior）",type:"concept",
+exp:`C 標準規定：位移量必須 <strong>≥ 0</strong> 且 <strong>< 型別位元寬度</strong>。<br>
+<code>int x = 1; x << 32</code>：int 通常 32 bits，左移 32 位 → <strong>UB</strong>！<br>
+<code>unsigned int y; y >> 32</code>：同理 → <strong>UB</strong>！<br>
+實際上在 x86 硬體上，移位暫存器只取低 5 bits（32位元），所以 <<32 等於 <<0，但這是硬體行為，不是語言保證。`},
+
+{id:91,cat:"Bit Manipulation",title:"變形：找出唯一不重複的數（XOR）",
+code:`// 陣列中每個數出現兩次，只有一個出現一次
+// 找出那個數
+int findUnique(int arr[], int n) {
+    int result = 0;
+    for(int i = 0; i < n; i++)
+        result ^= arr[i];
+    return result;
+}
+// arr = {1, 2, 3, 2, 1}`,
+q:"findUnique 對 arr={1,2,3,2,1} 的回傳值為？",ans:"3",type:"output",
+exp:`XOR 性質：a ^ a = 0，a ^ 0 = a<br>
+1^2^3^2^1 = (1^1)^(2^2)^3 = 0^0^3 = <strong>3</strong><br>
+時間複雜度 O(n)，空間複雜度 O(1)，是最高效的解法。<br>
+延伸：若有兩個不重複的數，可用 XOR + 分組找出。`},
+
+{id:92,cat:"Bit Manipulation",title:"變形：用位元運算交換不需要暫存",
+code:`int a = 5, b = 3;
+a ^= b;
+b ^= a;
+a ^= b;
+printf("%d %d\\n", a, b);`,
+q:"輸出為？",ans:"3 5",type:"output",
+exp:`XOR swap，不需要暫存變數：<br>
+①a=5^3=6；②b=3^6=5；③a=6^5=3<br>
+結果：a=3, b=5（成功交換）<br>
+<strong>注意陷阱</strong>：若 a 和 b 是<strong>同一個變數</strong>（a==b 或指向同一記憶體），XOR swap 會把它清零！<br>
+<code>int x = 5; x ^= x; x ^= x; x ^= x;</code> → x = 0（不是 5！）`},
+
+// ─── 變形題：Struct 進階 ───
+{id:93,cat:"Struct & Enum",title:"變形：flexible array member",
+code:`struct Buffer {
+    int length;
+    char data[];    // flexible array member (C99)
+};
+struct Buffer *buf = malloc(sizeof(struct Buffer) + 10);
+buf->length = 10;
+buf->data[0] = 'A';
+printf("%zu\\n", sizeof(struct Buffer));`,
+q:"sizeof(struct Buffer) 輸出為？",ans:"4",type:"output",
+exp:`Flexible array member（彈性陣列成員）是 C99 的特性：<br>
+<code>char data[]</code> 在 struct 最後，不佔任何 sizeof 空間。<br>
+<code>sizeof(struct Buffer)</code> = sizeof(int) = <strong>4</strong>（不含 data）<br>
+透過 <code>malloc(sizeof(struct Buffer) + n)</code> 動態分配 n 個字元的空間給 data。<br>
+常見於網路封包、序列化資料的設計。`},
+
+{id:94,cat:"Struct & Enum",title:"變形：__attribute__((packed)) 的代價",
+code:`struct Normal  { char a; int b; };
+struct __attribute__((packed)) Packed { char a; int b; };
+printf("%zu %zu\\n", sizeof(struct Normal), sizeof(struct Packed));`,
+q:"輸出為？（格式：A B）",ans:"8 5",type:"output",
+exp:`<strong>Normal</strong>：a(1)+pad(3)+b(4) = 8（對齊到 4 byte 邊界）<br>
+<strong>Packed</strong>：沒有 padding，a(1)+b(4) = <strong>5</strong><br>
+代價：在某些 CPU（如 ARM），讀取未對齊的 int 會產生 <strong>bus error</strong> 或嚴重效能降低。<br>
+嵌入式系統用途：解析網路封包、硬體暫存器 map 時常用，但需謹慎。`},
+
+// ─── 變形題：Function Pointer ───
+{id:95,cat:"Function Pointer",title:"函式指標基礎",
+code:`int add(int a, int b) { return a + b; }
+int sub(int a, int b) { return a - b; }
+int main() {
+    int (*op)(int, int);
+    op = add;
+    printf("%d\\n", op(3, 2));
+    op = sub;
+    printf("%d\\n", op(3, 2));
+    return 0;
+}`,
+q:"兩行輸出為？（換行分隔）",ans:"5\n1",type:"output",
+exp:`<code>int (*op)(int, int)</code>：宣告一個指向「接收兩個 int 並回傳 int」的函式指標。<br>
+<code>op = add</code>：函式名稱自動轉為函式指標。<br>
+<code>op(3,2)</code> = <code>add(3,2)</code> = 5；<code>op(3,2)</code> = <code>sub(3,2)</code> = 1<br>
+應用：實作 callback、策略模式、虛函式表（vtable）。`},
+
+{id:96,cat:"Function Pointer",title:"函式指標陣列（狀態機常見）",
+code:`int add(int a, int b) { return a+b; }
+int sub(int a, int b) { return a-b; }
+int mul(int a, int b) { return a*b; }
+
+int (*ops[])(int,int) = {add, sub, mul};
+printf("%d\\n", ops[2](4, 3));`,
+q:"輸出為？",ans:"12",type:"output",
+exp:`<code>int (*ops[])(int,int)</code>：函式指標陣列，每個元素都是指向函式的指標。<br>
+<code>ops[2]</code> = <code>mul</code>；<code>ops[2](4,3)</code> = <code>mul(4,3)</code> = <strong>12</strong><br>
+應用場景：<br>
+① 狀態機（每個狀態對應一個函式）<br>
+② 命令分派表（Command dispatch table）<br>
+③ C 實作多型（類似 vtable）<br>
+比 if-else/switch 更高效，O(1) 分派。`},
+
+{id:97,cat:"Function Pointer",title:"陷阱：函式指標型別不符",
+code:`int foo(int x) { return x * 2; }
+void (*fp)(void) = (void(*)(void))foo;
+fp();   // 呼叫型別不符的函式指標`,
+q:"這段程式有什麼問題？",ans:"函式指標型別不符，強制轉型後呼叫是UB",type:"concept",
+exp:`函式指標的型別轉換（除了 <code>void*</code> 到函式指標的特定例外）一般是 <strong>Undefined Behavior</strong>。<br>
+<code>void (*fp)(void)</code> 不傳參數、不回傳值；<code>foo</code> 接收並回傳 int。<br>
+呼叫慣例（calling convention）不同可能導致：堆疊損壞、暫存器被污染、Segfault。<br>
+C 標準規定：只有 <strong>相容型別</strong> 的函式指標才能互相轉型後呼叫。`},
+
+// ─── 變形題：String 進階 ───
+{id:98,cat:"String 陷阱",title:"陷阱：strlen vs sizeof",
+code:`char arr[] = "hello";
+char *ptr = "hello";
+printf("%zu %zu\\n", sizeof(arr), sizeof(ptr));
+printf("%zu %zu\\n", strlen(arr), strlen(ptr));`,
+q:"兩行輸出為？（換行分隔，64位元系統）",ans:"6 8\n5 5",type:"output",
+exp:`<code>sizeof(arr)</code>：arr 是 char[6]（含\\0），大小 = <strong>6</strong><br>
+<code>sizeof(ptr)</code>：ptr 是指標，64位元大小 = <strong>8</strong><br>
+<code>strlen(arr)</code> = <code>strlen(ptr)</code> = <strong>5</strong>（"hello" 不含\\0）<br>
+<strong>重要區別</strong>：sizeof 在編譯期計算；strlen 在執行期遍歷計算。<br>
+陷阱：<code>sizeof(ptr)</code> 不是字串長度！`},
+
+{id:99,cat:"String 陷阱",title:"陷阱：字元陣列未加 \\0",
+code:`char str[5] = {'h','e','l','l','o'};  // 沒有 \\0
+printf("%s\\n", str);`,
+q:"這段程式有什麼問題？",ans:"沒有null terminator，printf會繼續讀到越界的記憶體",type:"concept",
+exp:`<code>char str[5] = {'h','e','l','l','o'}</code>：陣列剛好裝滿，<strong>沒有 '\\0' 結尾</strong>。<br>
+<code>printf("%s")</code> 會一直讀到遇到 '\\0' 為止 → 讀超出 str 的邊界 → <strong>undefined behavior</strong>（可能印出垃圾、segfault）。<br>
+正確做法：<code>char str[6] = {'h','e','l','l','o','\\0'}</code> 或 <code>char str[] = "hello"</code>`},
+
+{id:100,cat:"String 陷阱",title:"陷阱：sprintf 緩衝區溢位",
+code:`char buf[10];
+int n = 12345678;
+sprintf(buf, "%d", n);
+printf("%s\\n", buf);`,
+q:"這段程式有什麼問題？",ans:"sprintf不檢查長度，可能buffer overflow",type:"concept",
+exp:`<code>sprintf</code> 不檢查目標緩衝區大小，若格式化結果超過 buf 大小 → <strong>Buffer Overflow</strong>！<br>
+<code>"12345678"</code> 需要 9 bytes（含\\0），buf 只有 10 bytes，這次恰好夠；但若 n 更大就會溢位。<br>
+安全替代：<code>snprintf(buf, sizeof(buf), "%d", n)</code><br>
+<code>snprintf</code> 會截斷並保證最後有 \\0，是現代 C 的首選。`},
+
+// ─── 變形題：Operator Precedence ───
+{id:101,cat:"Operator Precedence",title:"陷阱：! 的優先級比 & 高",
+code:`int a = 0x06;  // 0110
+int b = 0x03;  // 0011
+printf("%d\\n", !a & b);
+printf("%d\\n", !(a & b));`,
+q:"兩行輸出為？（換行分隔）",ans:"0\n0",type:"output",
+exp:`<code>!</code> 優先級高於 <code>&</code>：<br>
+<code>!a & b</code> = <code>(!a) & b</code> = <code>(!6) & 3</code> = <code>0 & 3</code> = <strong>0</strong><br>
+<code>!(a & b)</code> = <code>!(6 & 3)</code> = <code>!(0b0110 & 0b0011)</code> = <code>!(0b0010)</code> = <code>!(2)</code> = <strong>0</strong><br>
+兩者結果偶然相同，但運算過程不同！<br>
+陷阱：<code>!a & b</code> 不是「a 和 b 的 AND 非」，而是「非 a，然後和 b AND」。`},
+
+{id:102,cat:"Operator Precedence",title:"陷阱：位元 OR 與比較的優先級",
+code:`int x = 0;
+if(x & 0x01 == 0)
+    printf("bit 0 is clear\\n");
+else
+    printf("bit 0 is set\\n");`,
+q:"輸出為？（提示：注意優先級）",ans:"bit 0 is set",type:"output",
+exp:`<code>==</code> 的優先級<strong>高於</strong> <code>&</code>！<br>
+<code>x & 0x01 == 0</code> 解析為 <code>x & (0x01 == 0)</code> = <code>x & 0</code> = 0。<br>
+<code>if(0)</code> → 執行 else → <strong>"bit 0 is set"</strong>（即使 x=0 bit0 確實是 clear！）<br>
+正確寫法：<code>if((x & 0x01) == 0)</code>（加括號！）<br>
+嵌入式系統的超級常見 bug！`},
+
+{id:103,cat:"Operator Precedence",title:"陷阱：三元運算子與賦值",
+code:`int a = 1, b = 2, c = 3;
+int x;
+x = a > b ? a : b > c ? b : c;
+printf("%d\\n", x);`,
+q:"輸出為？",ans:"3",type:"output",
+exp:`<code>?:</code> 是右結合，且優先級低於比較運算子：<br>
+解析為 <code>x = (a > b) ? a : ((b > c) ? b : c)</code><br>
+① a>b → 1>2 → false<br>
+② 執行後半：b>c → 2>3 → false<br>
+③ 回傳 c = <strong>3</strong><br>
+記憶口訣：三元運算子從右到左，巢狀時要特別小心。`},
+
+// ─── 變形題：Integer / Type ───
+{id:104,cat:"Data Types",title:"陷阱：printf 格式符不符",
+code:`int main() {
+    int x = -1;
+    printf("%d\\n", x);   // A
+    printf("%u\\n", x);   // B
+    printf("%x\\n", x);   // C
+    return 0;
+}`,
+q:"三行輸出為？（換行分隔）",ans:"-1\n4294967295\nffffffff",type:"output",
+exp:`<code>-1</code> 的 32-bit 二進位補碼：0xFFFFFFFF<br>
+A. <code>%d</code>（signed）：-1 → <strong>-1</strong><br>
+B. <code>%u</code>（unsigned）：0xFFFFFFFF → <strong>4294967295</strong><br>
+C. <code>%x</code>（hex unsigned）：0xFFFFFFFF → <strong>ffffffff</strong><br>
+重要：格式符只影響輸出的解讀方式，不改變記憶體中的位元！`},
+
+{id:105,cat:"Data Types",title:"陷阱：long 的大小不確定",
+code:`printf("%zu\\n", sizeof(char));
+printf("%zu\\n", sizeof(short));
+printf("%zu\\n", sizeof(int));
+printf("%zu\\n", sizeof(long));
+printf("%zu\\n", sizeof(long long));`,
+q:"在 64 位元 Linux 上，五行輸出為？（換行分隔）",ans:"1\n2\n4\n8\n8",type:"output",
+exp:`C 標準只保證<strong>最小大小</strong>，不保證確切大小：<br>
+char≥1, short≥2, int≥2（通常4）, long≥4, long long≥8<br>
+<strong>64位元 Linux（LP64 模型）</strong>：char=1, short=2, int=4, long=<strong>8</strong>, long long=8<br>
+<strong>64位元 Windows（LLP64 模型）</strong>：long=<strong>4</strong>（不同！）<br>
+跨平台建議：使用 <code>stdint.h</code> 的 <code>int32_t, int64_t, uint8_t</code> 等固定大小型別。`},
+
+// ─── 演算法題 ───
+{id:106,cat:"演算法",title:"Binary Search 的邊界條件",
+code:`int binary_search(int arr[], int n, int target) {
+    int left = 0, right = n - 1;
+    while(left <= right) {
+        int mid = (left + right) / 2;  // 有潛在問題！
+        if(arr[mid] == target) return mid;
+        if(arr[mid] < target) left = mid + 1;
+        else right = mid - 1;
+    }
+    return -1;
+}`,
+q:"mid = (left+right)/2 有什麼潛在問題？",ans:"left+right可能overflow（int溢出）",type:"concept",
+exp:`當 left 和 right 都接近 <code>INT_MAX</code> 時，<code>left + right</code> 會<strong>溢出（overflow）</strong>！<br>
+安全寫法：<code>int mid = left + (right - left) / 2;</code><br>
+或：<code>int mid = left + ((right - left) >> 1);</code><br>
+這是 Google 在官方部落格（2006年）特別提出的經典 bug，影響了幾乎所有教科書的 binary search 實作。`},
+
+{id:107,cat:"演算法",title:"Linked List 反轉",
+code:`struct Node { int val; struct Node *next; };
+struct Node* reverse(struct Node *head) {
+    struct Node *prev = NULL;
+    struct Node *curr = head;
+    while(curr) {
+        struct Node *next = curr->next;
+        curr->next = prev;
+        prev = curr;
+        curr = next;
+    }
+    return prev;
+}`,
+q:"這個演算法的時間和空間複雜度為？（格式：時間 空間）",ans:"O(n) O(1)",type:"concept",
+exp:`單趟遍歷，每個節點只訪問一次 → 時間複雜度 <strong>O(n)</strong><br>
+只用了三個指標（prev, curr, next），不管 n 多大 → 空間複雜度 <strong>O(1)</strong><br>
+這是 in-place 反轉，是面試最常考的 Linked List 題。<br>
+遞迴版本也是 O(n) 時間，但空間是 O(n)（call stack）。`},
+
+{id:108,cat:"演算法",title:"找陣列中最大值和最小值（一次遍歷）",
+code:`void minmax(int arr[], int n, int *min, int *max) {
+    *min = *max = arr[0];
+    for(int i = 1; i < n; i++) {
+        if(arr[i] < *min) *min = arr[i];
+        if(arr[i] > *max) *max = arr[i];
+    }
+}`,
+q:"若要用最少比較次數，最佳化版本應如何減少比較次數？",ans:"每次取兩個元素比較後再和min/max比，每2個元素只需3次比較而非4次",type:"concept",
+exp:`樸素方法：每個元素各比 min 和 max，共 2(n-1) 次比較。<br>
+優化（每次取一對）：<br>
+① 先比較兩個元素（1次）<br>
+② 較小者與 min 比（1次）<br>
+③ 較大者與 max 比（1次）<br>
+每 2 個元素 3 次比較 → 總計 3n/2 - 2 次（比 2n 少約 25%）。<br>
+面試考點：演算法複雜度的常數因子優化。`},
+
+{id:109,cat:"演算法",title:"實作 memset",
+code:`void *my_memset(void *s, int c, size_t n) {
+    unsigned char *p = (unsigned char *)s;
+    while(n--) {
+        *p++ = (unsigned char)c;
+    }
+    return s;
+}`,
+q:"為什麼要轉型成 unsigned char*，而不是 char*？",ans:"unsigned char保證沒有padding bits且避免signed overflow，符合C標準",type:"concept",
+exp:`C 標準規定 <code>memset</code> 以 <code>unsigned char</code> 為單位操作記憶體：<br>
+① <code>unsigned char</code> 保證沒有 padding bits（signed char 可能有）。<br>
+② 避免 signed char 溢出的 undefined behavior。<br>
+③ 0 到 255 的所有位元組值都可以正確表示。<br>
+<code>int c</code> 參數雖然是 int，但 memset 只使用最低的 8 bits（unsigned char 範圍）。`},
+
+{id:110,cat:"演算法",title:"检查 Palindrome（迴文）",
+code:`int isPalindrome(char *s) {
+    int left = 0;
+    int right = strlen(s) - 1;
+    while(left < right) {
+        if(s[left] != s[right])
+            return 0;
+        left++;
+        right--;
+    }
+    return 1;
+}`,
+q:"isPalindrome(\"racecar\") 的回傳值為？",ans:"1",type:"output",
+exp:`雙指標從兩端向中間比較：<br>
+r==r, a==a, c==c → 中間 'e'（left==right 時停止）→ 回傳 <strong>1</strong>（true）<br>
+時間複雜度 O(n/2) = O(n)，空間複雜度 O(1)。<br>
+延伸：若要處理大小寫和非字母字元，需先用 tolower() 過濾。`},
+
+{id:111,cat:"演算法",title:"Count trailing zeros（找 n! 有幾個尾隨零）",
+code:`// n! 的尾隨零數量 = n! 中 10 的因數數量
+// 10 = 2 × 5，2 的因數永遠多於 5，所以只算 5
+int countZeros(int n) {
+    int count = 0;
+    while(n >= 5) {
+        n /= 5;
+        count += n;
+    }
+    return count;
+}`,
+q:"countZeros(25) 的回傳值為？",ans:"6",type:"output",
+exp:`25! 中 5 的因數：<br>
+25/5=5（提供5個5）；5/5=1（25本身提供額外1個5）→ 共 <strong>6</strong> 個<br>
+即 5,10,15,20,25（5²提供兩個5）= 6個5 = 6個尾隨零。<br>
+驗證：25! = ...000000（確實有6個0）<br>
+時間複雜度 O(log₅n)。`},
+
+// ─── 嵌入式系統常考 ───
+{id:112,cat:"嵌入式系統",title:"volatile 的正確用法",
+code:`// 硬體狀態暫存器
+#define STATUS_REG  (*(volatile unsigned int *)0x40000000)
+// 等待狀態位元 0 被設為 1
+while(!(STATUS_REG & 0x01))
+    ;  // busy-wait`,
+q:"為何這裡必須用 volatile？",ans:"防止編譯器把讀取STATUS_REG優化成只讀一次（暫存器快取）",type:"concept",
+exp:`沒有 <code>volatile</code> 時，編譯器可能優化為：<br>
+<code>int tmp = STATUS_REG; while(!(tmp & 0x01));</code>（死迴圈！）<br>
+因為編譯器認為「這個記憶體位址的值不會自己改變」。<br>
+<code>volatile</code> 告訴編譯器：<strong>每次存取都必須實際讀取記憶體</strong>，不能快取。<br>
+嵌入式三大 volatile 應用：① 硬體暫存器 ② ISR 共享變數 ③ 多執行緒共享變數`},
+
+{id:113,cat:"嵌入式系統",title:"Interrupt Service Routine 的限制",
+code:`// 錯誤的 ISR 範例
+__interrupt double compute_area(double radius) {
+    double area = PI * radius * radius;
+    printf("Area = %f", area);
+    return area;
+}`,
+q:"這個 ISR 有哪些錯誤？（列舉）",ans:"1.不能有返回值和參數 2.不能使用浮點運算 3.不能呼叫printf",type:"concept",
+exp:`ISR 的三大限制：<br>
+<strong>① 不能有參數和返回值</strong>：ISR 由硬體觸發，不是程式呼叫，無法傳遞參數。正確：<code>__interrupt void isr(void)</code><br>
+<strong>② 避免浮點運算</strong>：許多 MCU 沒有 FPU，浮點需要軟體模擬，耗時且可能干擾主程式的浮點狀態。<br>
+<strong>③ 避免 printf/malloc</strong>：可能是 non-reentrant（不可重入）的，在 ISR 中呼叫可能造成死鎖或記憶體損壞。<br>
+ISR 應盡可能<strong>短而快</strong>，只設 flag 後返回。`},
+
+{id:114,cat:"嵌入式系統",title:"Little Endian vs Big Endian 偵測",
+code:`int isLittleEndian() {
+    unsigned int x = 1;
+    char *p = (char *)&x;
+    return *p == 1;   // 最低位址存的是最低位元組？
+}`,
+q:"在 Little Endian 系統上，此函式回傳值為？",ans:"1",type:"output",
+exp:`x = 1 = 0x00000001<br>
+<strong>Little Endian</strong>：低位址存低位元組 → 記憶體：[01][00][00][00]<br>
+*p（最低位址）= 0x01 = 1 → 回傳 <strong>1</strong>（true = Little Endian）<br>
+<strong>Big Endian</strong>：低位址存高位元組 → 記憶體：[00][00][00][01]<br>
+*p = 0x00 = 0 → 回傳 0（false = Big Endian）<br>
+x86/x64 都是 Little Endian；網路協定通常用 Big Endian（Network Byte Order）。`},
+
+{id:115,cat:"嵌入式系統",title:"位元遮罩讀取硬體暫存器",
+code:`// 假設暫存器格式：
+// bit[7:5] = MODE (3 bits)
+// bit[4:2] = SPEED (3 bits)
+// bit[1:0] = ENABLE (2 bits)
+#define MODE_MASK    0xE0   // 1110 0000
+#define SPEED_MASK   0x1C   // 0001 1100
+#define ENABLE_MASK  0x03   // 0000 0011
+
+unsigned char reg = 0x6A;  // 0110 1010
+unsigned char mode  = (reg & MODE_MASK)  >> 5;
+unsigned char speed = (reg & SPEED_MASK) >> 2;
+unsigned char en    =  reg & ENABLE_MASK;`,
+q:"mode, speed, en 的值為？（格式：A B C）",ans:"3 2 2",type:"output",
+exp:`reg = 0x6A = 0b0110_1010<br>
+MODE：0b0110_1010 & 0b1110_0000 = 0b0110_0000 >> 5 = <strong>3</strong><br>
+SPEED：0b0110_1010 & 0b0001_1100 = 0b0000_1000 >> 2 = <strong>2</strong><br>
+ENABLE：0b0110_1010 & 0b0000_0011 = 0b0000_0010 = <strong>2</strong><br>
+這是嵌入式系統的核心操作，必須熟練掌握。`},
+
+// ─── C 語言進階陷阱 ───
+{id:116,cat:"進階陷阱",title:"陷阱：short-circuit evaluation",
+code:`int x = 0;
+int y = 5;
+if(x != 0 && y/x > 1) {
+    printf("yes\\n");
+} else {
+    printf("no\\n");
+}`,
+q:"輸出為？（不會除以0嗎？）",ans:"no",type:"output",
+exp:`C 語言的 <code>&&</code> 和 <code>||</code> 有<strong>短路求值（Short-circuit Evaluation）</strong>：<br>
+<code>A && B</code>：若 A 為 false，<strong>B 完全不會被求值</strong>。<br>
+x=0 → <code>x != 0</code> 為 false → <code>y/x</code> 根本不執行 → 不會除以零！<br>
+輸出：<strong>"no"</strong><br>
+應用：<code>if(ptr != NULL && ptr->val > 0)</code> — 安全的 NULL 檢查`},
+
+{id:117,cat:"進階陷阱",title:"陷阱：賦值在條件中",
+code:`int x = 5;
+if(x = 0) {     // 注意：= 不是 ==
+    printf("true\\n");
+} else {
+    printf("false\\n");
+}
+printf("x = %d\\n", x);`,
+q:"兩行輸出為？（換行分隔）",ans:"false\nx = 0",type:"output",
+exp:`<code>if(x = 0)</code> 不是比較！是<strong>賦值</strong>，把 0 賦給 x，表達式的值是 0。<br>
+<code>if(0)</code> → false → 執行 else → "false"<br>
+x 被改成 0 → 第二行：<strong>x = 0</strong><br>
+GCC 會發出警告：<code>warning: suggest parentheses around assignment</code><br>
+有意為之時：<code>if((x = getValue()) != 0)</code>（加括號消除警告）`},
+
+{id:118,cat:"進階陷阱",title:"陷阱：遞迴無終止條件（Stack Overflow）",
+code:`int fibonacci(int n) {
+    return fibonacci(n-1) + fibonacci(n-2);
+    // 忘記 base case！
+}`,
+q:"這個函式有什麼問題？",ans:"缺少base case，無限遞迴，造成stack overflow",type:"concept",
+exp:`每次遞迴呼叫都消耗 stack frame，沒有終止條件 → <strong>無限遞迴</strong> → Stack Overflow。<br>
+正確版本：<br>
+<code>if(n <= 1) return n;</code><br>
+return fibonacci(n-1) + fibonacci(n-2);<br>
+另外，這個遞迴版本時間複雜度是 O(2^n)，非常低效。<br>
+優化：Memoization O(n) 或 Dynamic Programming O(n)。`},
+
+{id:119,cat:"進階陷阱",title:"陷阱：main 回傳值的意義",
+code:`int main() {
+    return 42;
+}`,
+q:"return 42 有什麼意義？Shell 中如何查看？",ans:"回傳42給作業系統，shell用$?查看exit code",type:"concept",
+exp:`<code>main()</code> 的回傳值是<strong>程式的退出碼（exit code）</strong>，傳遞給作業系統。<br>
+慣例：0 = 成功；非零 = 錯誤（錯誤碼）。<br>
+Shell 中查看：<code>./program; echo $?</code> → 42<br>
+這在 shell script 和 CI/CD 中非常重要：<br>
+<code>if ./compile.sh; then echo "OK"; fi</code> — 根據 exit code 判斷成功/失敗`},
+
+{id:120,cat:"進階陷阱",title:"陷阱：extern 與多檔案變數共享",
+code:`// file1.c
+int global = 42;
+
+// file2.c
+extern int global;  // 宣告，不是定義
+void foo() {
+    printf("%d\\n", global);
+}`,
+q:"extern 的作用是什麼？與 static global 的差異？",ans:"extern宣告變數在別處定義；static global限制在本檔案可見",type:"concept",
+exp:`<code>extern int global</code>：<strong>宣告</strong>（declaration）該變數存在於其他翻譯單元（.c 檔），不分配記憶體。<br>
+<code>int global = 42</code>：<strong>定義</strong>（definition）分配記憶體並初始化。<br>
+<strong>linkage 比較</strong>：<br>
+<code>int g</code>（global）：external linkage，所有檔案可見（需 extern 宣告）<br>
+<code>static int g</code>（global）：internal linkage，只有本檔案可見<br>
+避免全域命名衝突的最佳實踐：用 static 限制 scope。`},
+
+// ─── OS概念 ───
+{id:121,cat:"OS概念",title:"Process vs Thread 差異",
+code:``,
+q:"Process 和 Thread 的核心差異為何？（從記憶體共享、切換成本說明）",ans:"Thread共享Heap/Code段，各有自己的Stack；Thread切換成本比Process低",type:"concept",
+exp:`<strong>記憶體模型：</strong><br>
+Process：各自擁有獨立的 Code/Data/Heap/Stack，互相隔離。<br>
+Thread：同一 Process 下的 threads 共享 Code、Data、Heap；各自有獨立的 Stack 和 CPU Registers。<br>
+<strong>切換成本：</strong><br>
+Process context switch 需要切換頁表（TLB flush），成本高。<br>
+Thread context switch 只需切換 Stack 和 Registers，無需切換記憶體映射，成本低。`},
+
+{id:122,cat:"OS概念",title:"Mutex vs Semaphore",
+code:``,
+q:"Mutex 和 Semaphore 的差異與適用場景為何？",ans:"Mutex所有權唯一只有加鎖者可解鎖；Semaphore是計數器可由不同執行緒操作",type:"concept",
+exp:`<strong>Mutex（互斥鎖）：</strong><br>
+擁有所有權概念，只有 lock 的執行緒才能 unlock。<br>
+用途：保護 critical section，確保同一時間只有一個執行緒存取。<br>
+<strong>Semaphore（信號量）：</strong><br>
+計數器（counting semaphore），沒有所有權，任何執行緒都可以 signal/wait。<br>
+Binary semaphore（0/1）可模擬 Mutex，但沒有所有權保護。<br>
+用途：控制資源數量限制（如連線池）、執行緒間同步通知。`},
+
+{id:123,cat:"OS概念",title:"Deadlock 四個必要條件",
+code:``,
+q:"Deadlock 發生的四個必要條件是什麼？",ans:"互斥(Mutual Exclusion)、持有且等待(Hold and Wait)、不可搶占(No Preemption)、循環等待(Circular Wait)",type:"concept",
+exp:`Deadlock 發生需同時滿足以下四個條件（Coffman conditions）：<br>
+<strong>① 互斥（Mutual Exclusion）：</strong>資源一次只能被一個行程使用。<br>
+<strong>② 持有且等待（Hold and Wait）：</strong>行程持有資源的同時等待其他資源。<br>
+<strong>③ 不可搶占（No Preemption）：</strong>資源不能被強制奪走，只能由持有者自願釋放。<br>
+<strong>④ 循環等待（Circular Wait）：</strong>存在一個行程等待鏈形成環狀（A等B、B等C、C等A）。<br>
+打破任一條件即可預防 Deadlock。`},
+
+{id:124,cat:"OS概念",title:"Context Switch 流程",
+code:``,
+q:"CPU 進行 context switch 時，作業系統做了哪些事？",ans:"儲存當前行程PCB（暫存器/PC/狀態）→選下一行程→載入其PCB→恢復執行",type:"concept",
+exp:`<strong>Context Switch 完整步驟：</strong><br>
+① 儲存當前行程狀態到其 PCB（Process Control Block）：包含所有暫存器值、Program Counter、Stack Pointer、行程狀態。<br>
+② 更新當前行程的排程資訊（如 CPU 使用時間）。<br>
+③ 由 Scheduler 選出下一個要執行的行程。<br>
+④ 從下一行程的 PCB 還原其暫存器、PC 等狀態。<br>
+⑤ 切換記憶體映射（頁表）：如果是跨 Process，還需刷新 TLB。<br>
+⑥ 恢復執行下一個行程。<br>
+Context switch 本身是純額外開銷（overhead），頻率過高會降低 CPU 效率。`},
+
+{id:125,cat:"OS概念",title:"Interrupt 完整處理流程",
+code:``,
+q:"硬體中斷發生後，CPU 的完整處理步驟為何？",ans:"暫停當前執行→儲存暫存器→查interrupt vector table→跳至ISR→執行ISR→恢復暫存器→返回",type:"concept",
+exp:`<strong>硬體中斷處理流程：</strong><br>
+① CPU 完成當前指令後，檢查中斷請求（IRQ）。<br>
+② 暫停當前程式執行，將 PC（Program Counter）和 CPU registers 推入 Stack 儲存。<br>
+③ 查詢 <strong>Interrupt Vector Table（IVT）</strong>，根據中斷號碼找到對應的 ISR 位址。<br>
+④ 跳至 <strong>ISR（Interrupt Service Routine）</strong> 執行中斷處理程式。<br>
+⑤ ISR 執行完畢，從 Stack 還原 registers 和 PC。<br>
+⑥ 返回被中斷的程式繼續執行（<code>IRET</code> 指令）。<br>
+<strong>注意：</strong>中斷期間通常會關閉同級中斷（disable interrupts）防止重入。`},
+
+{id:126,cat:"OS概念",title:"Stack vs Heap 四維比較",
+code:``,
+q:"Stack 和 Heap 在速度、大小、生命週期、管理方式四個維度有何差異？",ans:"Stack速度快/大小有限/函式結束自動釋放/編譯器管理；Heap速度慢/大小彈性/手動malloc-free/程式設計師管理",type:"concept",
+exp:`<table style="width:100%;border-collapse:collapse;font-size:12px;margin-top:8px;color:#c9d1d9">
+<tr style="color:#58a6ff;border-bottom:1px solid #30363d"><td style="padding:4px">維度</td><td style="padding:4px">Stack</td><td style="padding:4px">Heap</td></tr>
+<tr><td style="padding:4px">速度</td><td style="padding:4px">快（只移動 SP）</td><td style="padding:4px">慢（需搜尋空閒塊）</td></tr>
+<tr><td style="padding:4px">大小</td><td style="padding:4px">有限（通常 1~8 MB）</td><td style="padding:4px">彈性（受 RAM 限制）</td></tr>
+<tr><td style="padding:4px">生命週期</td><td style="padding:4px">函式結束自動釋放</td><td style="padding:4px">手動 free() 才釋放</td></tr>
+<tr><td style="padding:4px">管理方式</td><td style="padding:4px">編譯器自動管理</td><td style="padding:4px">程式設計師手動管理</td></tr>
+</table>`},
+
+{id:127,cat:"OS概念",title:"DMA 原理",
+code:``,
+q:"DMA（Direct Memory Access）的運作原理及優點為何？",ans:"DMA Controller直接在記憶體與I/O裝置間搬資料，不經過CPU；搬完後發interrupt通知CPU，讓CPU可同時做其他事",type:"concept",
+exp:`<strong>傳統 I/O（Programmed I/O）：</strong>CPU 直接控制每個 byte 的傳輸，CPU 全程忙碌等待。<br>
+<strong>DMA 運作流程：</strong><br>
+① CPU 設定 DMA Controller（來源位址、目標位址、傳輸大小、方向）。<br>
+② DMA Controller 接管 Bus，直接在 I/O 裝置和主記憶體之間搬資料。<br>
+③ CPU 可以同時執行其他指令（真正的並行）。<br>
+④ DMA 搬完後發出 <strong>interrupt</strong> 通知 CPU 完成。<br>
+<strong>優點：</strong>大幅減少 CPU 介入 I/O 的時間，提升系統整體效能，適合大量資料傳輸（磁碟、網路、音效卡）。`},
+
+{id:128,cat:"OS概念",title:"Cache write-through vs write-back",
+code:``,
+q:"Cache 的 write-through 和 write-back 策略有何差異與優缺點？",ans:"write-through每次寫入同時更新cache和主記憶體，資料一致性高但慢；write-back只更新cache標記dirty，等cache被替換才寫回，速度快但斷電有風險",type:"concept",
+exp:`<strong>Write-Through：</strong><br>
+每次寫入時，同步更新 Cache 和主記憶體。<br>
+✅ 優點：資料一致性強，斷電不怕資料遺失。<br>
+❌ 缺點：每次寫入都要存取主記憶體，速度慢。<br><br>
+<strong>Write-Back（Write-Behind）：</strong><br>
+寫入時只更新 Cache，並標記該 Cache line 為 <code>dirty</code>。只有當 Cache line 被替換時才寫回主記憶體。<br>
+✅ 優點：寫入速度快，減少主記憶體存取次數。<br>
+❌ 缺點：Cache 與主記憶體資料可能暫時不一致；系統崩潰時 dirty data 可能遺失。`},
+
+{id:129,cat:"OS概念",title:"Race Condition 定義與解法",
+code:``,
+q:"什麼是 Race Condition？如何解決？",ans:"多個執行緒同時存取共享資源且結果依執行順序而不同的情況；解法：Mutex加鎖保護critical section",type:"concept",
+exp:`<strong>Race Condition 定義：</strong><br>
+兩個以上的執行緒或行程同時存取共享資料，且最終結果取決於執行順序（timing）時，就發生 Race Condition。<br><br>
+<strong>經典範例：</strong><code>counter++</code> 在 CPU 層面是三步：讀取→加一→寫回。<br>
+若兩個 thread 同時執行，可能都讀到舊值，最終 counter 只加了 1 而非 2。<br><br>
+<strong>解決方案：</strong><br>
+① <strong>Mutex</strong>：lock/unlock 保護 critical section。<br>
+② <strong>Atomic 操作</strong>：<code>atomic_fetch_add()</code>，CPU 層面保證原子性。<br>
+③ 避免共享狀態：Thread-local storage，immutable data。`},
+
+// ─── Pointer 陷阱（進階）───
+{id:130,cat:"Pointer 陷阱",title:"MTK萬年考題：*(p++)+=123",
+code:`int a[5]={1,2,3,4,5};
+int *p=a;
+*(p++)+=123;
+*(++p)+=123;`,
+q:"執行完後 a 陣列各元素的值為何？",ans:"{124, 2, 126, 4, 5}",type:"output",
+exp:`<strong>第一行 <code>*(p++)+=123</code>：</strong><br>
+<code>p++</code> 是<strong>後置遞增</strong>，先回傳目前 p 值（指向 a[0]），再移動到 a[1]。<br>
+→ a[0] += 123，a[0] = 124。執行後 p 指向 a[1]。<br><br>
+<strong>第二行 <code>*(++p)+=123</code>：</strong><br>
+<code>++p</code> 是<strong>前置遞增</strong>，先將 p 從 a[1] 移到 a[2]，再回傳新位址。<br>
+→ a[2] += 123，a[2] = 126。<br><br>
+最終結果：<code>{124, 2, 126, 4, 5}</code><br>
+a[1]、a[3]、a[4] 完全未被碰到。`},
+
+{id:131,cat:"Pointer 陷阱",title:"陣列整體指標 &a+1",
+code:`int a[5]={1,2,3,4,5};
+int *p=(int*)(&a+1);`,
+q:"*(a+1) 和 *(p-1) 的值各為何？",ans:"*(a+1)=2；*(p-1)=5",type:"output",
+exp:`<strong><code>a</code> vs <code>&a</code> 的差異：</strong><br>
+<code>a</code>（decay to pointer）：型別是 <code>int*</code>，<code>a+1</code> 移動 <strong>4 bytes</strong>（一個 int）→ 指向 a[1]。<br>
+<code>&a</code>：型別是 <code>int(*)[5]</code>（指向整個陣列），<code>&a+1</code> 移動 <strong>20 bytes</strong>（整個陣列）→ 指向 a[5] 後的位置。<br><br>
+所以 <code>p = (int*)(&a+1)</code> 指向 a[5]（陣列末端後一格）。<br>
+<code>*(p-1)</code> = <code>*(a+4)</code> = <code>a[4]</code> = <strong>5</strong><br>
+<code>*(a+1)</code> = <code>a[1]</code> = <strong>2</strong>`},
+
+{id:132,cat:"Pointer 陷阱",title:"lvalue vs rvalue",
+code:``,
+q:"lvalue 和 rvalue 的定義為何？++c 和 c++ 分別是哪種？",ans:"lvalue是有固定記憶體位址可出現在=左邊的值；rvalue是臨時值只能在右邊。++c是lvalue（可再賦值）；c++是rvalue（回傳臨時值）",type:"concept",
+exp:`<strong>lvalue（left value）：</strong><br>
+有固定記憶體位址、可被取址（<code>&x</code>）、可出現在賦值運算子左邊。<br>
+例：變數名 <code>x</code>、陣列元素 <code>a[0]</code>、解參考 <code>*p</code>。<br><br>
+<strong>rvalue（right value）：</strong><br>
+臨時值，沒有固定記憶體位址，只能出現在右邊，不能被取址。<br>
+例：字面值 <code>42</code>、表達式 <code>a+b</code>。<br><br>
+<strong>++c（前置）：</strong>先修改 c，回傳 c 本身（lvalue）→ 可以寫 <code>(++c) = 10</code>。<br>
+<strong>c++（後置）：</strong>回傳修改前的<strong>臨時副本</strong>（rvalue）→ 不能寫 <code>(c++) = 10</code>，會編譯錯誤。`},
+
+{id:133,cat:"Storage Class",title:"const + volatile 同時修飾",
+code:`const volatile int reg = 0;`,
+q:"這樣宣告合法嗎？有什麼意義？",ans:"完全合法。const表示程式碼不能修改它；volatile表示值可能被外部（硬體）改變每次都要重新讀取。典型用途：監控唯讀硬體狀態暫存器",type:"concept",
+exp:`這是嵌入式系統中的經典宣告，兩個修飾詞各自獨立作用、不互相衝突：<br><br>
+<strong><code>const</code>：</strong>對<strong>程式設計師</strong>的約束——你的程式碼不能修改這個變數的值。<br>
+<strong><code>volatile</code>：</strong>對<strong>編譯器</strong>的約束——這個值可能在任何時間被外部（硬體、DMA）改變，每次存取都必須重新讀取記憶體，禁止優化。<br><br>
+<strong>典型場景：</strong>記憶體映射的硬體狀態暫存器（MMIO Read-Only Register）。<br>
+CPU 無法寫入（const），但硬體隨時可能改變它（volatile）。`},
+
+{id:134,cat:"Preprocessor 陷阱",title:"#error 預處理指令",
+code:`#if !defined(__cplusplus)
+#error C++ compiler required.
+#endif`,
+q:"#error 的作用是什麼？",ans:"強制中斷編譯並輸出指定訊息，讓編譯直接失敗。常用於版本/平台/編譯器的條件檢查，確保在錯誤環境下不繼續編譯",type:"concept",
+exp:`<strong><code>#error</code> 預處理指令：</strong><br>
+當預處理器遇到 <code>#error</code> 時，立即<strong>中止編譯</strong>並輸出後面的訊息作為錯誤訊息。<br><br>
+<strong>常見用途：</strong><br>
+① 強制指定編譯器類型：確保只用 C++ 編譯器。<br>
+② 版本檢查：<code>#if __STDC_VERSION__ &lt; 199901L  #error C99 required  #endif</code><br>
+③ 平台檢查：<code>#ifndef __linux__  #error Linux only  #endif</code><br><br>
+相對的 <code>#warning</code> 只輸出警告不中止編譯（GCC 擴充，非標準 C）。`},
+
+// ─── 嵌入式系統 ───
+{id:135,cat:"嵌入式系統",title:"指定記憶體位址寫值",
+code:`*(volatile unsigned int *)0x40001000 = 0xFF;`,
+q:"這行程式碼做了什麼？為何需要 volatile？",ans:"將記憶體位址0x40001000強制轉型為volatile unsigned int指標後寫入0xFF；volatile確保編譯器不會優化掉這次寫入（因為是硬體暫存器操作）",type:"concept",
+exp:`<strong>逐步拆解：</strong><br>
+① <code>0x40001000</code>：一個整數，代表記憶體位址（通常是硬體暫存器的 MMIO 位址）。<br>
+② <code>(volatile unsigned int *)</code>：強制轉型為「指向 volatile unsigned int 的指標」。<br>
+③ <code>*(...) = 0xFF</code>：對這個位址解參考並寫入 0xFF。<br><br>
+<strong>為何需要 <code>volatile</code>？</strong><br>
+如果不加 volatile，編譯器可能認為「這個值寫了之後沒被讀取」，直接<strong>優化消除</strong>這行寫入。<br>
+<code>volatile</code> 告訴編譯器：這個記憶體位址有副作用（side effect），<strong>每次讀寫都必須實際產生記憶體存取指令</strong>，不得優化。<br>
+這是嵌入式 C 中操作硬體暫存器的標準寫法。`},
+
+// ─── 演算法 ───
+{id:136,cat:"演算法",title:"Floyd 快慢指標：偵測環",
+code:`ListNode *slow = head, *fast = head;
+while (fast && fast->next) {
+    slow = slow->next;
+    fast = fast->next->next;
+    if (slow == fast) { /* 有環 */ break; }
+}`,
+q:"如何用 O(1) 空間偵測 Linked List 是否有環？找環入口的方法？",ans:"slow每次走1步，fast每次走2步；若有環兩者必相遇；若fast到NULL則無環。相遇後將一指標移回head再同速走，相遇點即為環的入口",type:"concept",
+exp:`<strong>偵測原理：</strong><br>
+若有環，fast 會在環內追上 slow（相對速度差 1，必相遇）。<br>
+若無環，fast 最終到達 NULL。<br><br>
+<strong>找環入口（Floyd 第二步）：</strong><br>
+相遇後，將其中一個指標移回 head，兩個指標以<strong>相同速度（每次 1 步）</strong>前進。再次相遇的位置即為環的入口節點。<br><br>
+<strong>數學證明：</strong><br>
+設 head 到環入口距離為 a，環長度為 c，相遇點在入口後 b 步。<br>
+相遇時 fast = 2×slow → a+b+nc = 2(a+b) → a = nc-b。<br>
+從相遇點再走 a 步 = 回到入口。`},
+
+{id:137,cat:"演算法",title:"Floyd 快慢指標：找中間節點",
+code:`ListNode *slow = head, *fast = head;
+while (fast && fast->next) {
+    slow = slow->next;
+    fast = fast->next->next;
+}
+// slow 即為中間節點`,
+q:"如何一次遍歷找到 Linked List 的中間節點？偶數長度時 slow 在哪？",ans:"slow走1步、fast走2步；fast到達NULL時slow即在中間節點。偶數長度時slow在中間偏後的節點",type:"concept",
+exp:`<strong>原理：</strong><br>
+fast 速度是 slow 的兩倍，當 fast 到終點時，slow 恰好在中點。<br><br>
+<strong>奇數長度（如 5 個節點）：</strong><br>
+節點：1→2→3→4→5→NULL<br>
+終止時 fast 在 5，slow 在 <strong>3</strong>（正中間）。<br><br>
+<strong>偶數長度（如 6 個節點）：</strong><br>
+節點：1→2→3→4→5→6→NULL<br>
+終止時 fast->next 為 NULL 時停，slow 在 <strong>4</strong>（中間偏後）。<br><br>
+<strong>應用：</strong>Merge Sort on Linked List（找中點後分割）、迴文判斷（找中點後反轉後半段）。`},
+
+{id:138,cat:"演算法",title:"atoi 實作（含邊界條件）",
+code:`int my_atoi(const char *s) {
+    int sign = 1, result = 0;
+    while (*s == ' ') s++;           // ① 前導空白
+    if (*s == '-') { sign = -1; s++; }
+    else if (*s == '+') s++;         // ② 正負號
+    while (*s >= '0' && *s <= '9') {
+        // ③ overflow 檢查
+        if (result > (INT_MAX - (*s-'0')) / 10)
+            return sign == 1 ? INT_MAX : INT_MIN;
+        result = result * 10 + (*s - '0');
+        s++;
+    }
+    return sign * result;
+}`,
+q:"實作 atoi 需要處理哪三個邊界條件？核心轉換公式為何？",ans:"①前導空白（跳過space/tab）②正負號（記錄sign）③overflow（超出INT_MAX/INT_MIN要截斷）；核心：result = result*10 + (c-'0')",type:"concept",
+exp:`<strong>三個邊界條件：</strong><br>
+① <strong>前導空白：</strong><code>while(*s==' ') s++</code>，跳過 leading whitespace。<br>
+② <strong>正負號：</strong>記錄 sign（+1 或 -1），然後 s++ 跳過符號字元。<br>
+③ <strong>Overflow：</strong>最容易遺漏！在 append 新 digit 前先檢查：<code>result > (INT_MAX - digit) / 10</code> 則截斷。<br><br>
+<strong>核心公式：</strong><code>result = result * 10 + (c - '0')</code><br>
+利用 ASCII：<code>'0'=48, '1'=49, ...</code>，字元減去 <code>'0'</code> 得到整數值。`},
+
+{id:139,cat:"演算法",title:"memcpy vs memmove 差異",
+code:`// memcpy：不處理重疊
+void *memcpy(void *dst, const void *src, size_t n);
+// memmove：處理重疊（內部判斷方向）
+void *memmove(void *dst, const void *src, size_t n);`,
+q:"memcpy 和 memmove 的差異為何？什麼情況必須用 memmove？",ans:"memcpy不處理src和dst記憶體重疊的情況；memmove保證即使重疊也能正確複製（內部根據方向決定從前往後或從後往前複製）。當src和dst有重疊時必須用memmove",type:"concept",
+exp:`<strong>memcpy：</strong><br>
+假設 src 和 dst <strong>不重疊</strong>，可以用最快的方式逐 byte 複製（從前往後）。<br>
+若有重疊，行為是 undefined behavior（UB），可能複製到已被覆蓋的資料。<br><br>
+<strong>memmove：</strong><br>
+先判斷 src 和 dst 的相對位置：<br>
+若 dst &lt; src（或不重疊）：從前往後複製。<br>
+若 dst &gt; src：<strong>從後往前複製</strong>，避免覆蓋尚未複製的資料。<br><br>
+<strong>記憶方式：</strong><code>memmove</code> = "move safely"，有重疊就用它。`},
+
+{id:140,cat:"Pointer 陷阱",title:"Call by Value vs Call by Address 對比",
+code:`// Call by Value（無法修改外部）
+void resetA(int x) { x = 0; }
+
+// Call by Address（可以修改外部）
+void resetB(int *x) { *x = 0; }
+
+// 要在函式內 malloc 給外部用？需要雙重指標
+void allocC(int **pp) { *pp = malloc(sizeof(int)*10); }
+
+int main() {
+    int a = 5;
+    resetA(a);    // a 仍為 5（副本被修改）
+    resetB(&a);   // a 變為 0（原始位址被修改）
+    int *arr = NULL;
+    allocC(&arr); // arr 現在指向 malloc 的記憶體
+}`,
+q:"哪種寫法能讓 main 看到修改後的值？為什麼？要讓 malloc 結果對外可見需傳什麼？",ans:"Call by Address（傳指標）可以修改外部變數，因為透過指標直接存取原始位址；Call by Value只修改副本，函式結束後消失。要在函式內讓malloc結果外部可見需傳int**",type:"concept",
+exp:`<strong>Call by Value：</strong><br>
+傳入的是變數的<strong>副本</strong>，函式內對 x 的修改不影響 main 中的 a。<br>
+函式的 x 是獨立的 local 變數，函式結束後消失。<br><br>
+<strong>Call by Address（Pass by Pointer）：</strong><br>
+傳入的是變數的<strong>位址</strong>，函式內用 <code>*x</code> 解參考，直接存取並修改原始記憶體。<br><br>
+<strong>雙重指標（int**）的使用場景：</strong><br>
+若想在函式內 malloc 並讓外部拿到新指標，需傳 <code>int**</code>（指向指標的指標）。<br>
+若只傳 <code>int*</code>，函式內的 <code>pp = malloc(...)</code> 只修改副本，外部指標不變。<br>
+透過 <code>*pp = malloc(...)</code> 才能修改外部的指標變數本身。`},
+
+];
+
+// ════════════════════════════════════════════
+//  APP STATE
+// ════════════════════════════════════════════
+let allQ = [...QBANK];
+let filteredQ = [...QBANK];
+let currentIdx = 0;
+let currentQ = null;
+let mode = 'practice';
+let timerInterval = null;
+let timeLeft = 60;
+let ANSWERED = false;
+
+// progress stored in localStorage
+let progress = JSON.parse(localStorage.getItem('cquiz_progress') || '{}');
+// custom questions
+let customQ = JSON.parse(localStorage.getItem('cquiz_custom') || '[]');
+// favorites
+let favorites = JSON.parse(localStorage.getItem('cquiz_favorites') || '[]');
+allQ = [...QBANK, ...customQ];
+filteredQ = [...allQ];
+let searchKeyword = '';
+
+// ════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════
+function init() {
+  buildFilters();
+  updateStats();
+  updateProgress();
+  document.getElementById('s-total').textContent = filteredQ.length;
+}
+
+function buildFilters() {
+  const cats = ['全部', '⭐ 收藏', ...new Set(allQ.map(q=>q.cat))];
+  const wrap = document.getElementById('filter-wrap');
+  wrap.innerHTML = '';
+  cats.forEach(cat => {
+    const btn = document.createElement('div');
+    btn.className = 'filter-btn' + (cat==='全部'?' active':'');
+    let count;
+    if(cat==='全部') count = allQ.length;
+    else if(cat==='⭐ 收藏') count = favorites.length;
+    else count = allQ.filter(q=>q.cat===cat).length;
+    btn.textContent = `${cat} (${count})`;
+    btn.dataset.cat = cat;
+    btn.onclick = () => filterByCat(cat, btn);
+    wrap.appendChild(btn);
+  });
+}
+
+function filterByCat(cat, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  searchKeyword = '';
+  document.getElementById('search-input').value = '';
+  if(cat==='全部') filteredQ = [...allQ];
+  else if(cat==='⭐ 收藏') filteredQ = allQ.filter(q=>favorites.includes(String(q.id)));
+  else filteredQ = allQ.filter(q=>q.cat===cat);
+  document.getElementById('s-total').textContent = filteredQ.length;
+  currentIdx = 0;
+  if(filteredQ.length===0) {
+    document.getElementById('q-container').innerHTML = '<div class="empty-state"><div style="font-size:48px">⭐</div><div style="font-size:16px;margin-top:8px">還沒有收藏的題目，點擊題目卡右上角的星號來收藏！</div></div>';
+    document.getElementById('nav-info').textContent = '0 / 0 題';
+  } else {
+    randomQ();
+  }
+}
+
+// ════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════
+function randomQ() {
+  if(filteredQ.length===0) return;
+  // prefer unanswered
+  let unanswered = filteredQ.filter(q=>!progress[q.id]);
+  let pool = unanswered.length > 0 ? unanswered : filteredQ;
+  let q = pool[Math.floor(Math.random()*pool.length)];
+  currentIdx = filteredQ.indexOf(q);
+  showQ(q);
+}
+
+function nextQ() {
+  if(filteredQ.length===0) return;
+  currentIdx = (currentIdx+1) % filteredQ.length;
+  showQ(filteredQ[currentIdx]);
+}
+
+function prevQ() {
+  if(filteredQ.length===0) return;
+  currentIdx = (currentIdx-1+filteredQ.length) % filteredQ.length;
+  showQ(filteredQ[currentIdx]);
+}
+
+function showQ(q) {
+  currentQ = q;
+  ANSWERED = false;
+  if(mode==='timed') startTimer();
+  document.getElementById('nav-info').textContent =
+    `第 ${currentIdx+1} / ${filteredQ.length} 題`;
+
+  // build card HTML
+  const codeBlock = q.code ?
+    `<div class="code-block"><pre><code class="language-c">${escHtml(q.code)}</code></pre></div>` : '';
+
+  const statusDot = progress[q.id]
+    ? (progress[q.id]==='correct' ? '🟢' : progress[q.id]==='skip' ? '🟡' : '🔴')
+    : '⚪';
+
+  const isFav = favorites.includes(String(q.id));
+  document.getElementById('q-container').innerHTML = `
+    <div class="q-card">
+      <button class="fav-btn ${isFav?'active':''}" title="${isFav?'取消收藏':'加入收藏'}" onclick="toggleFavorite('${q.id}',this)">${isFav?'⭐':'☆'}</button>
+      <div class="q-meta">
+        <span class="badge badge-cat">${q.cat}</span>
+        <span class="badge badge-num">#${q.id}</span>
+        <span class="badge badge-type">${q.type==='output'?'輸出題':q.type==='error'?'錯誤題':q.type==='concept'?'概念題':'程式題'}</span>
+        <span style="margin-left:auto;font-size:14px" title="作答狀態">${statusDot}</span>
+      </div>
+      <div class="q-title">${q.title}</div>
+      ${codeBlock}
+      <div class="answer-area">
+        <div class="answer-label">❓ ${q.q}</div>
+        <textarea id="answer-input" placeholder="${
+          q.type==='output'?'輸入程式輸出…':
+          q.type==='error'?'輸入錯誤類型…':
+          '輸入你的答案…'
+        }" rows="2"
+          onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();checkAnswer()}"
+        ></textarea>
+      </div>
+      <div id="result-box"></div>
+      <div class="action-row">
+        <button class="btn btn-primary" onclick="checkAnswer()">✔ 確認答案</button>
+        <button class="btn btn-secondary" onclick="showAnswer()">💡 直接看答案</button>
+        <button class="btn btn-secondary" onclick="skipQ()">⏭ 跳過</button>
+        <button class="btn btn-primary" onclick="nextQ()" style="margin-left:auto">下一題 →</button>
+      </div>
+    </div>`;
+
+  // syntax highlight
+  document.querySelectorAll('pre code').forEach(el => hljs.highlightElement(el));
+  document.getElementById('answer-input').focus();
+}
+
+// ════════════════════════════════════════════
+//  ANSWER CHECKING
+// ════════════════════════════════════════════
+function normalizeAns(s) {
+  return s.trim().toLowerCase()
+    .replace(/\s+/g,' ')
+    .replace(/[\r\n]+/g,'\n')
+    .replace(/[，。！？]/g,'');
+}
+
+function checkAnswer() {
+  if(ANSWERED || !currentQ) return;
+  const input = document.getElementById('answer-input');
+  const userAns = input.value;
+  if(!userAns.trim()) { showAnswer(); return; }
+
+  const correct = normalizeAns(currentQ.ans);
+  const user = normalizeAns(userAns);
+
+  let isCorrect = false;
+  if(currentQ.type==='concept' || currentQ.type==='code') {
+    // self-check
+    showSelfCheck(userAns);
+    return;
+  }
+
+  // Check: exact or partial match for outputs
+  isCorrect = user===correct ||
+    correct.includes(user) && user.length > 3 ||
+    user.includes(correct) && correct.length > 3;
+
+  ANSWERED = true;
+  if(isCorrect) {
+    progress[currentQ.id] = 'correct';
+    input.className = 'correct';
+    showResult('correct', `✅ 正確！`, userAns, currentQ);
+  } else {
+    progress[currentQ.id] = 'incorrect';
+    input.className = 'wrong';
+    showResult('wrong', `❌ 答錯了`, userAns, currentQ);
+  }
+  saveProgress();
+  updateStats();
+}
+
+function showAnswer() {
+  if(!currentQ) return;
+  ANSWERED = true;
+  const input = document.getElementById('answer-input');
+  input.value = currentQ.ans;
+  showResult('info', '💡 答案揭曉', currentQ.ans, currentQ);
+  if(!progress[currentQ.id]) {
+    progress[currentQ.id] = 'skip';
+    saveProgress();
+    updateStats();
+  }
+}
+
+function skipQ() {
+  if(!progress[currentQ?.id]) {
+    progress[currentQ.id] = 'skip';
+    saveProgress();
+    updateStats();
+  }
+  nextQ();
+}
+
+function showResult(type, title, userAns, q) {
+  const box = document.getElementById('result-box');
+  box.className = type==='correct'?'correct':type==='wrong'?'wrong':'info';
+  box.style.display='block';
+  box.innerHTML = `
+    <strong>${title}</strong><br>
+    <div style="margin-top:8px;font-size:13px;color:#8b949e">正確答案：</div>
+    <div class="correct-ans">${escHtml(q.ans)}</div>
+    <div class="explanation">📖 <strong>解析：</strong><br>${q.exp}</div>`;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function showSelfCheck(userAns) {
+  const box = document.getElementById('result-box');
+  box.className = 'info';
+  box.style.display='block';
+  box.innerHTML = `
+    <div style="font-size:13px;color:#8b949e;margin-bottom:6px">你的回答：</div>
+    <div class="correct-ans">${escHtml(userAns)}</div>
+    <div style="font-size:13px;color:#8b949e;margin-top:8px">參考答案：</div>
+    <div class="correct-ans">${escHtml(currentQ.ans)}</div>
+    <div class="explanation">📖 <strong>解析：</strong><br>${currentQ.exp}</div>
+    <div class="self-check">
+      <button class="self-btn got-it" onclick="selfMark('correct')">👍 我答對了！</button>
+      <button class="self-btn missed" onclick="selfMark('incorrect')">👎 沒答對</button>
+    </div>`;
+  box.scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+
+function selfMark(result) {
+  progress[currentQ.id] = result;
+  ANSWERED = true;
+  saveProgress();
+  updateStats();
+  const box = document.getElementById('result-box');
+  const msg = result==='correct'
+    ? '<span style="color:#3fb950">✅ 已記錄為答對！</span>'
+    : '<span style="color:#f85149">❌ 已記錄為答錯，下次加油！</span>';
+  box.querySelector('.self-check').innerHTML = msg;
+  updateProgress();
+}
+
+// ════════════════════════════════════════════
+//  TIMER
+// ════════════════════════════════════════════
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b=>b.classList.remove('active'));
+  document.getElementById('mode-'+m).classList.add('active');
+  const timerBar = document.getElementById('timer-bar');
+
+  if(m==='timed') {
+    timerBar.style.display='flex';
+    startTimer();
+  } else {
+    timerBar.style.display='none';
+    stopTimer();
+  }
+  if(m==='review') {
+    filteredQ = allQ.filter(q=>progress[q.id]==='incorrect');
+    if(filteredQ.length===0){
+      alert('目前沒有答錯的題目！先多做幾題吧 😊');
+      setMode('practice');
+      return;
+    }
+    currentIdx=0;
+    randomQ();
+  }
+  document.getElementById('s-total').textContent = filteredQ.length;
+}
+
+function startTimer() {
+  stopTimer();
+  timeLeft = 60;
+  updateTimerDisplay();
+  timerInterval = setInterval(()=>{
+    timeLeft--;
+    updateTimerDisplay();
+    if(timeLeft<=0){
+      stopTimer();
+      if(!ANSWERED) {
+        document.getElementById('timer-display').textContent='⏰';
+        showAnswer();
+      }
+    }
+  }, 1000);
+}
+
+function stopTimer() {
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval = null;
+}
+
+function resetTimer() {
+  timeLeft = 60;
+  updateTimerDisplay();
+  startTimer();
+}
+
+function updateTimerDisplay() {
+  const el = document.getElementById('timer-display');
+  el.textContent = timeLeft;
+  el.className = timeLeft <= 10 ? 'danger' : '';
+}
+
+// ════════════════════════════════════════════
+//  STATS & PROGRESS
+// ════════════════════════════════════════════
+function updateStats() {
+  const vals = Object.values(progress);
+  document.getElementById('s-correct').textContent = vals.filter(v=>v==='correct').length;
+  document.getElementById('s-wrong').textContent = vals.filter(v=>v==='incorrect').length;
+  document.getElementById('s-skip').textContent = vals.filter(v=>v==='skip').length;
+  updateProgress();
+}
+
+function updateProgress() {
+  const total = allQ.length;
+  const done = Object.keys(progress).length;
+  const pct = total>0 ? Math.round(done/total*100) : 0;
+  document.getElementById('prog-bar').style.width = pct+'%';
+  document.getElementById('prog-text').textContent = `${done} / ${total} 題完成 (${pct}%)`;
+}
+
+function saveProgress() {
+  localStorage.setItem('cquiz_progress', JSON.stringify(progress));
+}
+
+// ════════════════════════════════════════════
+//  CUSTOM QUESTIONS
+// ════════════════════════════════════════════
+function toggleAddForm() {
+  const f = document.getElementById('add-form');
+  f.classList.toggle('open');
+}
+
+function saveCustomQ() {
+  const title = document.getElementById('af-title').value.trim();
+  const ans = document.getElementById('af-ans').value.trim();
+  if(!title||!ans){ alert('請填寫題目標題和答案！'); return; }
+  const newQ = {
+    id: 'custom_' + Date.now(),
+    cat: document.getElementById('af-cat').value,
+    title,
+    code: document.getElementById('af-code').value.trim(),
+    q: document.getElementById('af-q').value.trim() || '輸出為？',
+    ans,
+    type: 'output',
+    exp: document.getElementById('af-exp').value.trim() || '（無解析）'
+  };
+  customQ.push(newQ);
+  localStorage.setItem('cquiz_custom', JSON.stringify(customQ));
+  allQ = [...QBANK, ...customQ];
+  filteredQ = [...allQ];
+  document.getElementById('s-total').textContent = filteredQ.length;
+  buildFilters();
+  updateProgress();
+  toggleAddForm();
+  // clear form
+  ['af-title','af-code','af-q','af-ans','af-exp'].forEach(id=>{
+    document.getElementById(id).value='';
+  });
+  alert('✅ 題目已新增！');
+}
+
+// ════════════════════════════════════════════
+//  SEARCH
+// ════════════════════════════════════════════
+function onSearchInput(val) {
+  searchKeyword = val.trim().toLowerCase();
+  if(searchKeyword === '') {
+    // restore to current category
+    const activeBtn = document.querySelector('.filter-btn.active');
+    if(activeBtn) {
+      const cat = activeBtn.dataset.cat || '全部';
+      if(cat==='全部') filteredQ = [...allQ];
+      else if(cat==='⭐ 收藏') filteredQ = allQ.filter(q=>favorites.includes(String(q.id)));
+      else filteredQ = allQ.filter(q=>q.cat===cat);
+    } else {
+      filteredQ = [...allQ];
+    }
+  } else {
+    filteredQ = allQ.filter(q=>
+      (q.title||'').toLowerCase().includes(searchKeyword) ||
+      (q.q||'').toLowerCase().includes(searchKeyword) ||
+      (q.exp||'').toLowerCase().includes(searchKeyword)
+    );
+  }
+  document.getElementById('s-total').textContent = filteredQ.length;
+  currentIdx = 0;
+  if(filteredQ.length > 0) showQ(filteredQ[0]);
+  else document.getElementById('q-container').innerHTML = `<div class="empty-state"><div style="font-size:48px">🔍</div><div style="font-size:16px;margin-top:8px">找不到符合「${escHtml(val)}」的題目</div></div>`;
+}
+
+// ════════════════════════════════════════════
+//  FAVORITES
+// ════════════════════════════════════════════
+function toggleFavorite(id, btn) {
+  const sid = String(id);
+  const idx = favorites.indexOf(sid);
+  if(idx === -1) {
+    favorites.push(sid);
+    btn.textContent = '⭐';
+    btn.classList.add('active');
+    btn.title = '取消收藏';
+  } else {
+    favorites.splice(idx, 1);
+    btn.textContent = '☆';
+    btn.classList.remove('active');
+    btn.title = '加入收藏';
+  }
+  localStorage.setItem('cquiz_favorites', JSON.stringify(favorites));
+  // refresh count in filter button
+  const favBtn = document.querySelector('.filter-btn[data-cat="⭐ 收藏"]');
+  if(favBtn) favBtn.textContent = `⭐ 收藏 (${favorites.length})`;
+}
+
+// ════════════════════════════════════════════
+//  EXPORT / IMPORT
+// ════════════════════════════════════════════
+function exportProgress() {
+  const data = {
+    cquiz_progress: progress,
+    cquiz_custom: customQ,
+    cquiz_favorites: favorites,
+    exportedAt: new Date().toISOString()
+  };
+  const blob = new Blob([JSON.stringify(data, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `cquiz_backup_${new Date().toISOString().slice(0,10)}.json`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+function importProgress(event) {
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try {
+      const data = JSON.parse(e.target.result);
+      if(data.cquiz_progress) {
+        progress = data.cquiz_progress;
+        localStorage.setItem('cquiz_progress', JSON.stringify(progress));
+      }
+      if(data.cquiz_custom) {
+        customQ = data.cquiz_custom;
+        localStorage.setItem('cquiz_custom', JSON.stringify(customQ));
+        allQ = [...QBANK, ...customQ];
+        filteredQ = [...allQ];
+      }
+      if(data.cquiz_favorites) {
+        favorites = data.cquiz_favorites;
+        localStorage.setItem('cquiz_favorites', JSON.stringify(favorites));
+      }
+      buildFilters();
+      updateStats();
+      updateProgress();
+      alert('✅ 進度匯入成功！');
+    } catch(err) {
+      alert('❌ 匯入失敗：檔案格式不正確');
+    }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ════════════════════════════════════════════
+//  KEYBOARD SHORTCUTS
+// ════════════════════════════════════════════
+document.addEventListener('keydown', e => {
+  const tag = document.activeElement.tagName.toLowerCase();
+  const isInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+  if(e.key === 'ArrowLeft' && !isInput) {
+    e.preventDefault();
+    prevQ();
+  } else if(e.key === 'ArrowRight' && !isInput) {
+    e.preventDefault();
+    nextQ();
+  } else if(e.key === 'Enter' && !isInput && currentQ) {
+    e.preventDefault();
+    if(!ANSWERED) showAnswer();
+  }
+});
+
+// ════════════════════════════════════════════
+//  UTILS
+// ════════════════════════════════════════════
+function escHtml(str) {
+  if(!str) return '';
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ════════════════════════════════════════════
+//  START
+// ════════════════════════════════════════════
+init();
+</script>
+</body>
+</html>
